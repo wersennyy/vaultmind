@@ -1,12 +1,10 @@
 ![VaultMind Local Search — semantic search for Obsidian notes](docs/assets/vaultmind-graphite-lime.svg)
 
-[Obsidian Community](https://community.obsidian.md/plugins/vaultmind-local-search) · [English](#english) · [Русский](#русский) · [Full guide / Руководство](docs/GUIDE.md)
-
-[![Install in Obsidian / Установка в Obsidian](docs/assets/vaultmind-install.svg)](https://community.obsidian.md/plugins/vaultmind-local-search)
-
-| On your device | Russian + English |
-| :---: | :---: |
-| [![Local search / Локальный поиск](docs/assets/vaultmind-local.svg)](docs/GUIDE.md#privacy-and-security) | [![Multilingual search / Мультиязычный поиск](docs/assets/vaultmind-languages.svg)](docs/GUIDE.md#how-it-works) |
+<p align="center">
+  <a href="https://community.obsidian.md/plugins/vaultmind-local-search"><img src="docs/assets/vaultmind-install.svg" width="32%" alt="Install in Obsidian / Установка в Obsidian"></a>
+  <a href="docs/GUIDE.md#privacy-and-security"><img src="docs/assets/vaultmind-local.svg" width="32%" alt="Local search / Локальный поиск"></a>
+  <a href="docs/GUIDE.md#how-it-works"><img src="docs/assets/vaultmind-languages.svg" width="32%" alt="Multilingual search / Мультиязычный поиск"></a>
+</p>
 
 ## English
 
