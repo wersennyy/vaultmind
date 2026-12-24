@@ -7,7 +7,7 @@ Russian or English, then open a matching note from the results.
 
 Install VaultMind Local Search from **Settings → Community plugins → Browse**:
 search for the plugin name, select **Install**, then enable it. Manual
-installation steps are in the repository's root README.
+installation steps are in the [full guide](../docs/GUIDE.md#obsidian-plugin).
 
 ## Use
 
@@ -56,7 +56,7 @@ VaultMind Local Search добавляет в Obsidian поиск заметок 
 
 Установи VaultMind Local Search через **Настройки → Сторонние плагины →
 Обзор**: найди плагин, нажми **Установить**, затем включи его. Инструкция для
-ручной установки есть в основном README репозитория.
+ручной установки есть в [полном руководстве](../docs/GUIDE.md#плагин-obsidian).
 
 1. Включи VaultMind Local Search в **Настройки → Сторонние плагины**.
 2. Один раз запусти **VaultMind: Индексировать заметки** через палитру команд.
