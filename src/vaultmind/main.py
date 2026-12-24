@@ -1,0 +1,131 @@
+from pathlib import Path
+import typer
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+
+from vaultmind.indexer import index_chunks, search_chunks
+from vaultmind.parser import chunk_notes, scan_vault
+
+app = typer.Typer(add_completion=False)
+console = Console()
+
+DEFAULT_DB = str(Path.home() / "Library" / "Application Support" / "VaultMind" / "chroma")
+
+
+@app.command()
+def scan(
+    vault_path: str = typer.Option(..., "--vault", "-v", help="Путь к папке хранилища Obsidian"),
+    limit: int = typer.Option(5, "--limit", "-l"),
+):
+    path = Path(vault_path).expanduser()
+    if not path.exists():
+        console.print(f"[red]Путь не найден:[/red] {path}")
+        raise typer.Exit(code=1)
+
+    console.print(f"\n[cyan]Сканирование хранилища:[/cyan] {path}")
+
+    with console.status("[green]Обработка заметок...[/green]"):
+        notes = scan_vault(path)
+        chunks = chunk_notes(notes)
+
+    console.print(
+        Panel(
+            f"Заметок: [green]{len(notes)}[/green]\nЧанков: [cyan]{len(chunks)}[/cyan]",
+            title="Результат",
+            expand=False,
+        )
+    )
+
+    if not chunks:
+        return
+
+    table = Table(title=f"Примеры первых {min(limit, len(chunks))} чанков", show_lines=True)
+    table.add_column("ID", style="dim", no_wrap=True)
+    table.add_column("Заметка > Секция", style="bold magenta")
+    table.add_column("Ссылки", style="blue")
+    table.add_column("Текст", style="white")
+
+    for c in chunks[:limit]:
+        links_str = ", ".join(c["links"]) if c["links"] else "—"
+        preview = c["text"][:120].replace("\n", " ")
+        if len(c["text"]) > 120:
+            preview += "..."
+        table.add_row(
+            c["chunk_id"],
+            f"{c['title']} > {c['section']}",
+            links_str,
+            preview,
+        )
+
+    console.print(table)
+
+
+@app.command()
+def index(
+    vault_path: str = typer.Option(..., "--vault", "-v", help="Путь к папке хранилища Obsidian"),
+    db_path: str = typer.Option(DEFAULT_DB, "--db", help="Папка локальной базы ChromaDB"),
+):
+    path = Path(vault_path).expanduser()
+    if not path.is_dir():
+        console.print(f"[red]Папка хранилища не найдена:[/red] {path}")
+        raise typer.Exit(code=1)
+
+    console.print(f"\n[cyan]Индексация хранилища:[/cyan] {path}")
+
+    with console.status("[green]Подготовка чанков и сохранение в ChromaDB...[/green]"):
+        notes = scan_vault(path)
+        chunks = chunk_notes(notes)
+        indexed = index_chunks(chunks, db_path)
+
+    console.print(
+        Panel(
+            f"Заметок: [green]{len(notes)}[/green]\n"
+            f"Чанков сохранено: [cyan]{indexed}[/cyan]\n"
+            f"База: [dim]{Path(db_path).expanduser()}[/dim]",
+            title="Индексация завершена",
+            expand=False,
+        )
+    )
+
+
+@app.command()
+def search(
+    question: str = typer.Argument(..., help="Вопрос для поиска по заметкам"),
+    db_path: str = typer.Option(DEFAULT_DB, "--db", help="Папка локальной базы ChromaDB"),
+    limit: int = typer.Option(5, "--limit", "-l", min=1),
+):
+    with console.status("[green]Ищу подходящие фрагменты...[/green]"):
+        results = search_chunks(question, db_path, limit=limit)
+
+    if not results:
+        console.print("В базе пока нет чанков. Сначала запусти команду [bold]vaultmind index[/bold].")
+        return
+
+    table = Table(title="Результаты поиска", show_lines=True)
+    table.add_column("#", style="dim", width=3)
+    table.add_column("Заметка > раздел", style="bold magenta")
+    table.add_column("Расстояние", style="cyan", justify="right")
+    table.add_column("Фрагмент", style="white")
+
+    for number, result in enumerate(results, start=1):
+        metadata = result["metadata"]
+        preview = result["text"][:240].replace("\n", " ")
+        if len(result["text"]) > 240:
+            preview += "..."
+        table.add_row(
+            str(number),
+            f"{metadata.get('title', '')} > {metadata.get('section', '')}",
+            f"{result['distance']:.4f}",
+            preview,
+        )
+
+    console.print(table)
+
+
+def main():
+    app()
+
+
+if __name__ == "__main__":
+    main()
