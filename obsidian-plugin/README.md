@@ -3,6 +3,12 @@
 VaultMind Local Search adds semantic search to Obsidian. Type a question in
 Russian or English, then open a matching note from the results.
 
+## Install
+
+Install VaultMind Local Search from **Settings → Community plugins → Browse**:
+search for the plugin name, select **Install**, then enable it. Manual
+installation steps are in the repository's root README.
+
 ## Use
 
 1. Enable VaultMind Local Search in **Settings → Community plugins**.
@@ -47,6 +53,10 @@ macOS, Windows, and Linux; mobile behavior has not been verified.
 
 VaultMind Local Search добавляет в Obsidian поиск заметок по смыслу. Введи
 вопрос на русском или английском и открой подходящую заметку из результатов.
+
+Установи VaultMind Local Search через **Настройки → Сторонние плагины →
+Обзор**: найди плагин, нажми **Установить**, затем включи его. Инструкция для
+ручной установки есть в основном README репозитория.
 
 1. Включи VaultMind Local Search в **Настройки → Сторонние плагины**.
 2. Один раз запусти **VaultMind: Индексировать заметки** через палитру команд.
