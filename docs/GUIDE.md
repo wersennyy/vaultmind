@@ -1,4 +1,6 @@
-# VaultMind — full guide / полное руководство
+# VaultMind Local Search
+
+**Full guide · Полное руководство**
 
 [Back to overview / На главную](../README.md)
 
