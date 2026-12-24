@@ -3,7 +3,7 @@
   "name": "VaultMind Local Search",
   "version": "0.2.1",
   "minAppVersion": "1.8.0",
-  "description": "Search Markdown notes by meaning with an on-device multilingual model.",
+  "description": "Search notes by meaning with a local multilingual model.",
   "author": "wersennyy",
   "authorUrl": "https://github.com/wersennyy",
   "isDesktopOnly": false
