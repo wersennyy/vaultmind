@@ -1,7 +1,7 @@
 {
   "id": "vaultmind-local-search",
   "name": "VaultMind Local Search",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "minAppVersion": "1.8.0",
   "description": "Search notes by meaning with a local multilingual model.",
   "author": "wersennyy",

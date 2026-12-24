@@ -1,0 +1,14 @@
+{
+  "name": "vaultmind",
+  "version": "0.2.2",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm --dir obsidian-plugin build",
+    "typecheck": "pnpm --dir obsidian-plugin typecheck",
+    "test": "pnpm --dir obsidian-plugin test"
+  }
+}

@@ -6,7 +6,9 @@ settings:
 
 importers:
 
-  .:
+  .: {}
+
+  obsidian-plugin:
     dependencies:
       '@huggingface/transformers':
         specifier: ^4.3.2

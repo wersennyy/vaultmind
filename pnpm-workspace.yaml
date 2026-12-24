@@ -1,0 +1,8 @@
+packages:
+  - obsidian-plugin
+
+# Only esbuild needs an install script for the browser plugin build.
+allowBuilds:
+  esbuild: true
+  onnxruntime-node: false
+  protobufjs: false

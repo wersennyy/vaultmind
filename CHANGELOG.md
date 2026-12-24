@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2
+
+- Add a root pnpm workspace and production build command so the Community
+  directory can discover the plugin build.
+- Generate GitHub artifact attestations for release assets in the release workflow.
+- Include the existing Obsidian `createEl` UI correction in the next release.
+- Add contributor instructions and version compatibility metadata.
+- Refresh bilingual documentation and project presentation.
+
 ## 0.2.1
 
 - Give the Obsidian plugin the unique directory ID `vaultmind-local-search` and
