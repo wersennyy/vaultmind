@@ -1,11 +1,11 @@
-# VaultMind plugin for Obsidian
+# VaultMind Local Search for Obsidian
 
-VaultMind adds semantic search to Obsidian. Type a question in Russian or
-English, then open a matching note from the results.
+VaultMind Local Search adds semantic search to Obsidian. Type a question in
+Russian or English, then open a matching note from the results.
 
 ## Use
 
-1. Enable VaultMind in **Settings → Community plugins**.
+1. Enable VaultMind Local Search in **Settings → Community plugins**.
 2. Run **VaultMind: Индексировать заметки** from the command palette once.
 3. Run **VaultMind: Поиск по заметкам** and enter a natural-language query.
 4. Run the indexing command again after changing notes.
@@ -17,8 +17,14 @@ model setup is required for end users.
 
 Note text and search queries are embedded on the device and are not sent to an
 inference server. The local index, including passage text and embeddings, is
-saved to `.obsidian/plugins/vaultmind/data.json` in the vault. Treat it as note
-data if your backup or sync setup includes `.obsidian`.
+saved to `.obsidian/plugins/vaultmind-local-search/data.json` in the vault.
+Treat it as note data if your backup or sync setup includes `.obsidian`.
+
+If you manually installed plugin 0.2.0, disable it before installing 0.2.1.
+Keep its old `.obsidian/plugins/vaultmind/` folder until the new plugin works.
+Your notes remain untouched, but the old local index is not migrated; run
+indexing once in the new plugin, then remove the old folder if you no longer
+need it.
 
 ## Build and verify
 
@@ -39,10 +45,10 @@ macOS, Windows, and Linux; mobile behavior has not been verified.
 
 ## Русский
 
-VaultMind добавляет в Obsidian поиск заметок по смыслу. Введи вопрос на русском
-или английском и открой подходящую заметку из результатов.
+VaultMind Local Search добавляет в Obsidian поиск заметок по смыслу. Введи
+вопрос на русском или английском и открой подходящую заметку из результатов.
 
-1. Включи VaultMind в **Настройки → Сторонние плагины**.
+1. Включи VaultMind Local Search в **Настройки → Сторонние плагины**.
 2. Один раз запусти **VaultMind: Индексировать заметки** через палитру команд.
 3. Запусти **VaultMind: Поиск по заметкам** и введи запрос обычными словами.
 4. Повторно запусти индексацию после изменений в заметках.
@@ -54,8 +60,9 @@ VaultMind добавляет в Obsidian поиск заметок по смыс
 
 Текст заметок и запросы обрабатываются на устройстве и не отправляются на
 сервер обработки. Локальный индекс, включая текст фрагментов и эмбеддинги,
-сохраняется в `.obsidian/plugins/vaultmind/data.json` внутри хранилища. Учитывай
-этот файл, если синхронизируешь или резервируешь каталог `.obsidian`.
+сохраняется в `.obsidian/plugins/vaultmind-local-search/data.json` внутри
+хранилища. Учитывай этот файл, если синхронизируешь или резервируешь каталог
+`.obsidian`.
 
 ## Сборка и проверка
 

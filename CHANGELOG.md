@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- Give the Obsidian plugin the unique directory ID `vaultmind-local-search` and
+  display name `VaultMind Local Search` to distinguish it from an existing
+  Community plugin with the same ID.
+- Update manual installation paths and document migration from plugin 0.2.0.
+
 ## 0.2.0
 
 - Add an Obsidian plugin with local multilingual semantic search.

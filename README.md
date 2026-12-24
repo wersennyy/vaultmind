@@ -44,9 +44,10 @@ indexing run; about 120 MB or more free space for the model and its supporting
 files. No Python, Node.js, or terminal is needed for normal use.
 
 The plugin is not in the Obsidian Community Plugins directory yet. Once the
-directory approves it, users can install VaultMind inside Obsidian from
-**Settings → Community plugins → Browse** by searching for `VaultMind` and
-selecting **Install**. This route works across desktop operating systems and
+directory approves it, users can install VaultMind Local Search inside Obsidian
+from **Settings → Community plugins → Browse** by searching for
+`VaultMind Local Search` and selecting **Install**. This route works across
+desktop operating systems and
 does not require a separate installer or terminal. Until approval, install
 this build manually:
 
@@ -54,9 +55,9 @@ this build manually:
 2. In your vault, create the plugin folder shown below. The `.obsidian` folder
    is hidden by default.
 3. Copy the repository's root `manifest.json`, `main.js`, and `styles.css` into
-   that `vaultmind` folder.
+   that `vaultmind-local-search` folder.
 4. Restart Obsidian. In **Settings → Community plugins**, turn off Restricted
-   Mode if prompted, then enable VaultMind under Installed plugins.
+   Mode if prompted, then enable VaultMind Local Search under Installed plugins.
 5. Open the command palette (`Cmd+P` on macOS, `Ctrl+P` on Windows/Linux), run
    **VaultMind: Индексировать заметки**, and wait for indexing to finish.
 6. Run **VaultMind: Поиск по заметкам**, enter a question, and select a result
@@ -64,9 +65,15 @@ this build manually:
 
 | System | Plugin folder inside your vault | Show hidden files |
 | --- | --- | --- |
-| macOS | `.obsidian/plugins/vaultmind/` | Finder: `Cmd+Shift+.` |
-| Windows | `.obsidian/plugins/vaultmind/` | File Explorer: **View → Show → Hidden items** |
-| Linux | `.obsidian/plugins/vaultmind/` | Most file managers: `Ctrl+H` |
+| macOS | `.obsidian/plugins/vaultmind-local-search/` | Finder: `Cmd+Shift+.` |
+| Windows | `.obsidian/plugins/vaultmind-local-search/` | File Explorer: **View → Show → Hidden items** |
+| Linux | `.obsidian/plugins/vaultmind-local-search/` | Most file managers: `Ctrl+H` |
+
+If you installed plugin 0.2.0 manually, disable it before installing 0.2.1.
+Keep its old `.obsidian/plugins/vaultmind/` folder until the new plugin works.
+The plugin ID changed to avoid a Community directory conflict. Your notes are
+untouched, but the old local index is not migrated; run indexing once in the new
+plugin, then remove the old folder if you no longer need it.
 
 On the first indexing run, VaultMind automatically downloads the quantized
 model from Hugging Face. The largest model file is about 118 MB; tokenizer and
@@ -158,8 +165,9 @@ once to create the new SQLite database.
   Those services receive file-download requests, not note text or search
   queries.
 - The Obsidian plugin stores passage text and embeddings in
-  `.obsidian/plugins/vaultmind/data.json` in the vault. Treat that file like
-  local note data, especially if your backup or sync setup includes `.obsidian`.
+  `.obsidian/plugins/vaultmind-local-search/data.json` in the vault. Treat that
+  file like local note data, especially if your backup or sync setup includes
+  `.obsidian`.
 - Keep your vault, model caches, and generated indexes outside this Git
   repository. Do not commit personal notes, tokens, or database files.
 
@@ -205,27 +213,34 @@ VaultMind помогает искать в большом хранилище Obs
 
 Плагин пока не добавлен в официальный каталог Obsidian. После одобрения его
 можно будет установить прямо в приложении: **Настройки → Сторонние плагины →
-Обзор**, найти `VaultMind` и нажать **Установить**. Этот способ будет работать
-на настольных ОС и не потребует отдельного установщика или терминала. Пока
-каталог не одобрил плагин, установи его вручную:
+Обзор**, найти `VaultMind Local Search` и нажать **Установить**. Этот способ
+работает на настольных ОС и не требует отдельного установщика или терминала.
+Пока каталог не одобрил плагин, установи его вручную:
 
 1. Скачай ZIP репозитория с GitHub и распакуй его.
 2. Внутри своего хранилища создай папку плагина из таблицы ниже. Папка
    `.obsidian` скрытая.
-3. Скопируй в папку `vaultmind` корневые файлы репозитория `manifest.json`,
-   `main.js` и `styles.css`.
+3. Скопируй в папку `vaultmind-local-search` корневые файлы репозитория
+   `manifest.json`, `main.js` и `styles.css`.
 4. Перезапусти Obsidian. В **Настройки → Сторонние плагины** отключи
-   ограниченный режим, если Obsidian попросит, затем включи VaultMind в списке
-   установленных плагинов.
+   ограниченный режим, если Obsidian попросит, затем включи VaultMind Local
+   Search в списке установленных плагинов.
 5. Открой палитру команд (`Cmd+P` на macOS, `Ctrl+P` на Windows/Linux), запусти
    **VaultMind: Индексировать заметки** и дождись завершения.
 6. Запусти **VaultMind: Поиск по заметкам**, введи вопрос и выбери результат.
 
 | Система | Папка плагина внутри хранилища | Как показать скрытые файлы |
 | --- | --- | --- |
-| macOS | `.obsidian/plugins/vaultmind/` | Finder: `Cmd+Shift+.` |
-| Windows | `.obsidian/plugins/vaultmind/` | Проводник: **Вид → Показать → Скрытые элементы** |
-| Linux | `.obsidian/plugins/vaultmind/` | В большинстве файловых менеджеров: `Ctrl+H` |
+| macOS | `.obsidian/plugins/vaultmind-local-search/` | Finder: `Cmd+Shift+.` |
+| Windows | `.obsidian/plugins/vaultmind-local-search/` | Проводник: **Вид → Показать → Скрытые элементы** |
+| Linux | `.obsidian/plugins/vaultmind-local-search/` | В большинстве файловых менеджеров: `Ctrl+H` |
+
+Если вручную установлена версия 0.2.0, отключи её перед установкой 0.2.1.
+Оставь старую папку `.obsidian/plugins/vaultmind/`, пока новый плагин не
+заработает. ID изменился, чтобы устранить конфликт в каталоге Obsidian. Заметки
+не пострадают, но старый локальный индекс автоматически не переносится —
+запусти индексацию в новой версии, а затем удали старую папку, если она больше
+не нужна.
 
 При первой индексации автоматически скачивается квантованная модель с Hugging
 Face. Самый большой файл весит около 118 МБ; файлы токенизатора и настроек
@@ -313,8 +328,9 @@ SQLite-базу.
   Плагин Obsidian может скачать ONNX WebAssembly с jsDelivr. Эти сервисы видят
   запросы на скачивание файлов, но не текст заметок и не поисковые вопросы.
 - Плагин сохраняет текст фрагментов и эмбеддинги в
-  `.obsidian/plugins/vaultmind/data.json` внутри хранилища. Учитывай этот файл
-  при настройке резервного копирования и синхронизации `.obsidian`.
+  `.obsidian/plugins/vaultmind-local-search/data.json` внутри хранилища.
+  Учитывай этот файл при настройке резервного копирования и синхронизации
+  `.obsidian`.
 - Не добавляй в Git личные заметки, токены, кэш модели и файлы базы.
 
 ### Статус

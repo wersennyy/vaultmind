@@ -46,6 +46,6 @@ jobs:
           gh release create "$GITHUB_REF_NAME" \
             --verify-tag \
             --draft \
-            --title "VaultMind $GITHUB_REF_NAME" \
-            --notes "VaultMind $GITHUB_REF_NAME adds local multilingual semantic search to Obsidian. The first indexing run downloads the quantized model (about 118 MB) and supporting files. Note text and search queries stay on the device. See README.md for setup and privacy details." \
+            --title "VaultMind Local Search $GITHUB_REF_NAME" \
+            --notes "VaultMind Local Search $GITHUB_REF_NAME adds local multilingual semantic search to Obsidian. The first indexing run downloads the quantized model (about 118 MB) and supporting files. Note text and search queries stay on the device. See README.md for setup and privacy details." \
             main.js manifest.json styles.css
