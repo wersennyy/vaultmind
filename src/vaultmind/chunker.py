@@ -1,5 +1,8 @@
+import hashlib
 import re
 from typing import Any
+
+DEFAULT_MAX_CHUNK_SIZE = 350
 
 
 def extract_links(content: str) -> list[str]:
@@ -23,14 +26,18 @@ def _split_long_paragraph(paragraph: str, max_chunk_size: int) -> list[str]:
     return parts
 
 
-def chunk_note(note: dict[str, Any], max_chunk_size: int = 1500) -> list[dict[str, Any]]:
+def chunk_note(
+    note: dict[str, Any],
+    max_chunk_size: int = DEFAULT_MAX_CHUNK_SIZE,
+) -> list[dict[str, Any]]:
     if max_chunk_size < 1:
         raise ValueError("max_chunk_size должен быть больше нуля")
 
     content = note.get("content", "")
     title = note.get("title", "")
     path = note.get("path", "")
-    note_id = path or title
+    source_identity = path or f"{title}\0{content}"
+    note_id = hashlib.sha256(source_identity.encode("utf-8")).hexdigest()[:12]
 
     header_pattern = re.compile(r"^(\#{1,6})\s+(.+)$", re.MULTILINE)
     matches = list(header_pattern.finditer(content))
@@ -74,7 +81,7 @@ def chunk_note(note: dict[str, Any], max_chunk_size: int = 1500) -> list[dict[st
             candidate = f"{current}\n\n{piece}" if current else piece
             if len(candidate) > max_chunk_size and current:
                 chunks.append({
-                    "chunk_id": f"{note_id}#{section}_{idx}",
+                    "chunk_id": f"{note_id}_{idx}",
                     "title": title,
                     "section": section,
                     "section_path": section_parts,
@@ -90,7 +97,7 @@ def chunk_note(note: dict[str, Any], max_chunk_size: int = 1500) -> list[dict[st
 
         if current:
             chunks.append({
-                "chunk_id": f"{note_id}#{section}_{idx}",
+                "chunk_id": f"{note_id}_{idx}",
                 "title": title,
                 "section": section,
                 "section_path": section_parts,

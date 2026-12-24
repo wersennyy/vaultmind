@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from vaultmind.chunker import chunk_note, extract_links
+from vaultmind.chunker import DEFAULT_MAX_CHUNK_SIZE, chunk_note, extract_links
 
 
 def parse_note(file_path: Path) -> dict[str, Any]:
@@ -37,12 +37,18 @@ def scan_vault(vault_path: str | Path) -> list[dict[str, Any]]:
     return notes
 
 
-def process_vault_chunks(vault_path: str | Path, max_chunk_size: int = 1500) -> list[dict[str, Any]]:
+def process_vault_chunks(
+    vault_path: str | Path,
+    max_chunk_size: int = DEFAULT_MAX_CHUNK_SIZE,
+) -> list[dict[str, Any]]:
     notes = scan_vault(vault_path)
     return chunk_notes(notes, max_chunk_size=max_chunk_size)
 
 
-def chunk_notes(notes: list[dict[str, Any]], max_chunk_size: int = 1500) -> list[dict[str, Any]]:
+def chunk_notes(
+    notes: list[dict[str, Any]],
+    max_chunk_size: int = DEFAULT_MAX_CHUNK_SIZE,
+) -> list[dict[str, Any]]:
     all_chunks = []
 
     for note in notes:

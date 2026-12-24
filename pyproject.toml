@@ -1,14 +1,16 @@
 [project]
 name = "vaultmind"
-version = "0.1.0"
-description = "Local semantic search for Obsidian notes"
+version = "0.2.0"
+description = "Private local semantic search for Obsidian notes"
 license = "MIT"
 license-files = ["LICENSE"]
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 dependencies = [
-    "chromadb>=1.5.9",
+    "numpy>=2.0.0",
     "rich>=15.0.0",
+    "sentence-transformers>=6.3.0",
+    "torch>=2.14.1,<2.15.0",
     "typer>=0.23.2",
 ]
 

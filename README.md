@@ -4,33 +4,96 @@
 
 **Local semantic search for Obsidian notes**
 
-[![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![ChromaDB](https://img.shields.io/badge/vector%20store-ChromaDB-6B4EFF)](https://www.trychroma.com/)
-[![Prototype](https://img.shields.io/badge/status-prototype-orange)](#project-status)
+[![Obsidian](https://img.shields.io/badge/Obsidian-плагин-7C3AED)](https://obsidian.md/)
+[![Python](https://img.shields.io/badge/Python%20CLI-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f.svg)](LICENSE)
+[![Status: prototype](https://img.shields.io/badge/status-прототип-orange)](#статус)
 
 [English](#english) · [Русский](#русский)
 
 </div>
 
-VaultMind turns Markdown notes into heading-aware chunks, stores them in a local
-ChromaDB index, and finds relevant passages with a natural-language query.
+VaultMind помогает найти нужный фрагмент заметки по обычному вопросу. Напиши,
+например, «как поменять горячие клавиши» — поиск подберёт похожие по смыслу
+заметки, даже если в них использованы другие слова.
 
-> **Current scope:** VaultMind returns matching note fragments. It does not yet
-> generate an answer with a chat model.
+> VaultMind показывает найденные фрагменты и ссылки на заметки. Он пока не
+> генерирует ответы чат-моделью.
 
 ## English
 
-### What it does
+VaultMind is an Obsidian plugin and a Python command-line tool for semantic
+search across Markdown notes. It returns matching passages; it does not generate
+answers with a chat model.
 
-- Scans Markdown files in an Obsidian vault and skips `.obsidian` settings.
-- Splits notes by headings and keeps the full heading path for context.
-- Extracts Obsidian `[[wikilinks]]` and link aliases.
-- Builds or refreshes a persistent ChromaDB index.
-- Searches the index and shows matching fragments with their note and section.
+### How it works
 
-### Quick start
+1. Reads Markdown files in the selected Obsidian vault.
+2. Splits note text into small passages and keeps each passage's heading path.
+3. Creates local vector embeddings with a multilingual MiniLM model.
+4. Compares a search query with those vectors and shows the closest passages.
 
-Requirements: Python 3.9+ and [uv](https://docs.astral.sh/uv/).
+The Obsidian plugin uses a quantized ONNX model in the app's WebView. The Python
+CLI uses Sentence Transformers and a local SQLite index. Both run inference on
+the device.
+
+### Obsidian plugin
+
+**Requirements:** Obsidian desktop 1.8 or newer; internet access for the first
+indexing run; about 120 MB or more free space for the model and its supporting
+files. No Python, Node.js, or terminal is needed for normal use.
+
+The plugin is not in the Obsidian Community Plugins directory yet. Until it is
+reviewed there, install this build manually:
+
+1. Download the repository ZIP from GitHub and extract it.
+2. In your vault, create the plugin folder shown below. The `.obsidian` folder
+   is hidden by default.
+3. Copy the repository's root `manifest.json`, `main.js`, and `styles.css` into
+   that `vaultmind` folder.
+4. Restart Obsidian. In **Settings → Community plugins**, turn off Restricted
+   Mode if prompted, then enable VaultMind under Installed plugins.
+5. Open the command palette (`Cmd+P` on macOS, `Ctrl+P` on Windows/Linux), run
+   **VaultMind: Индексировать заметки**, and wait for indexing to finish.
+6. Run **VaultMind: Поиск по заметкам**, enter a question, and select a result
+   to open its note.
+
+| System | Plugin folder inside your vault | Show hidden files |
+| --- | --- | --- |
+| macOS | `.obsidian/plugins/vaultmind/` | Finder: `Cmd+Shift+.` |
+| Windows | `.obsidian/plugins/vaultmind/` | File Explorer: **View → Show → Hidden items** |
+| Linux | `.obsidian/plugins/vaultmind/` | Most file managers: `Ctrl+H` |
+
+On the first indexing run, VaultMind automatically downloads the quantized
+model from Hugging Face. The largest model file is about 118 MB; tokenizer and
+configuration files add a little more. The ONNX WebAssembly runtime may also be
+loaded from jsDelivr. The model is cached for later use. Run the indexing command
+again after editing notes; automatic background re-indexing is not implemented.
+
+### Python CLI
+
+Use the CLI if you prefer the terminal or want to inspect scan output. It
+supports macOS, Windows, and Linux. It requires Python 3.11 or newer; `uv`
+creates the project's environment and can install the declared Python version.
+
+#### 1. Install `uv`
+
+macOS and Linux (Terminal):
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+See the [official `uv` installation guide](https://docs.astral.sh/uv/getting-started/installation/)
+for Homebrew, WinGet, and other options.
+
+#### 2. Download the project and install its dependencies
 
 ```bash
 git clone https://github.com/wersennyy/vaultmind.git
@@ -38,80 +101,154 @@ cd vaultmind
 uv sync
 ```
 
-### Use it
+#### 3. Scan and index your vault
 
-Set `--vault` to the folder containing your own Markdown notes. In PowerShell,
-replace `MyVault` with your vault folder name:
+Replace `MyVault` with the folder containing your Obsidian notes.
+
+macOS and Linux:
 
 ```bash
-# macOS or Linux
 uv run vaultmind scan --vault "$HOME/Documents/Obsidian/MyVault"
 uv run vaultmind index --vault "$HOME/Documents/Obsidian/MyVault"
 ```
 
+Windows PowerShell:
+
 ```powershell
-# Windows PowerShell
 uv run vaultmind scan --vault "$HOME\Documents\Obsidian\MyVault"
 uv run vaultmind index --vault "$HOME\Documents\Obsidian\MyVault"
 ```
 
+`scan` previews the notes and passages. `index` downloads the Python model on
+first use and saves a local SQLite index. The Python dependencies include
+PyTorch, so this setup needs more disk space and takes longer than the Obsidian
+plugin setup.
+
+#### 4. Search the index
+
 ```bash
-uv run vaultmind search "How do I take a screenshot on a Mac?"
+uv run vaultmind search "How do I change keyboard shortcuts?"
 ```
 
-`scan` previews the parsed notes and chunks. `index` stores the chunks locally.
-Chunks target about 1,500 characters each.
-`search` returns the closest matching passages; a lower distance means a closer
-match. Use `--db` with `index` and `search` to select a different database path.
+Use `--limit 10` to show more passages, or `--db PATH` with `index` and `search`
+to choose a different SQLite file or database directory. The default database
+location is:
 
-The default database location is chosen for the current operating system:
+- macOS: `~/Library/Application Support/VaultMind/index.sqlite3`
+- Windows: `%LOCALAPPDATA%/VaultMind/index.sqlite3`
+- Linux: `$XDG_DATA_HOME/vaultmind/index.sqlite3` or `~/.local/share/vaultmind/index.sqlite3`
 
-- macOS: `~/Library/Application Support/VaultMind/chroma`
-- Windows: `%LOCALAPPDATA%/VaultMind/chroma`
-- Linux: `$XDG_DATA_HOME/vaultmind/chroma` or `~/.local/share/vaultmind/chroma`
+Version 0.2.0 stores the CLI index in SQLite instead of ChromaDB. Existing
+ChromaDB files are left untouched and are not read by this version. Run `index`
+once to create the new SQLite database.
 
-The first indexing run may download ChromaDB's embedding model. VaultMind keeps
-the index on your machine; this project does not send note text to a hosted chat
-model.
+### Privacy and security
 
-ChromaDB's default `all-MiniLM-L6-v2` model is tagged for English in its
-[model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2).
-A small Russian-language smoke check retrieved the expected passage, but Russian
-search quality still needs broader evaluation.
-
-Keep your vault and generated database outside this repository. Do not commit
-your personal Markdown notes or ChromaDB files.
+- Note text and search queries are processed locally. VaultMind does not send
+  them to a hosted AI or inference API.
+- The Python CLI disables Hugging Face library telemetry and implicit account
+  tokens for public model downloads. The local SQLite database has no network
+  service or telemetry.
+- Internet access is used to install packages and download public model files.
+  The Obsidian plugin may fetch its ONNX WebAssembly runtime from jsDelivr.
+  Those services receive file-download requests, not note text or search
+  queries.
+- The Obsidian plugin stores passage text and embeddings in
+  `.obsidian/plugins/vaultmind/data.json` in the vault. Treat that file like
+  local note data, especially if your backup or sync setup includes `.obsidian`.
+- Keep your vault, model caches, and generated indexes outside this Git
+  repository. Do not commit personal notes, tokens, or database files.
 
 ### Project status
 
-VaultMind is an early learning project. Search quality, Markdown edge cases, and
-cross-platform behavior still need more real-world feedback. Bug reports and
-small, focused pull requests are welcome.
+VaultMind is an early prototype. Python unit tests, plugin unit tests, type
+checking, and production builds are included. The plugin still needs a live
+Obsidian smoke test on macOS, Windows, and Linux. Mobile behavior has not been
+verified. Search quality and unusual Markdown cases need more feedback.
 
 ### License
 
-VaultMind is licensed under the MIT License. See [LICENSE](LICENSE).
+The project is licensed under MIT. The multilingual MiniLM model is distributed
+under Apache-2.0; see its [model card](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2).
 
 ## Русский
 
-VaultMind превращает Markdown-заметки в смысловые фрагменты с контекстом
-заголовков, сохраняет их в локальный индекс ChromaDB и ищет подходящие части
-по вопросу на обычном языке.
+### Зачем этот проект
 
-> **Что уже работает:** VaultMind показывает найденные фрагменты заметок. Он
-> пока не составляет ответ с помощью чат-модели.
+VaultMind помогает искать в большом хранилище Obsidian не только по точным
+словам. Например, на вопрос «как поменять горячие клавиши» он может найти
+заметку, где написано «изменение сочетаний клавиш».
 
-### Возможности
+### Как он работает
 
-- Сканирует Markdown-файлы в хранилище Obsidian и пропускает настройки `.obsidian`.
-- Делит заметки по заголовкам и сохраняет всю цепочку заголовков.
-- Извлекает ссылки Obsidian `[[wikilinks]]` и их псевдонимы.
-- Создаёт или обновляет постоянный индекс ChromaDB.
-- Ищет фрагменты и показывает заметку и раздел, из которых они взяты.
+1. Читает Markdown-файлы выбранного хранилища Obsidian.
+2. Делит текст на небольшие фрагменты и сохраняет путь заголовков каждого.
+3. Создаёт локальные векторные представления текста мультиязычной моделью
+   MiniLM.
+4. Сравнивает вектор вопроса с векторами заметок и показывает ближайшие
+   фрагменты.
 
-### Быстрый старт
+Плагин Obsidian запускает квантованную ONNX-модель внутри приложения. Python CLI
+использует Sentence Transformers и локальную базу SQLite. В обоих вариантах
+поиск выполняется на устройстве. VaultMind показывает фрагменты и ссылки на
+заметки, но пока не составляет ответ чат-моделью.
 
-Нужны Python 3.9+ и [uv](https://docs.astral.sh/uv/).
+### Плагин Obsidian
+
+**Что понадобится:** настольная версия Obsidian 1.8 или новее, интернет для
+первой индексации и примерно 120 МБ свободного места для модели и файлов рядом
+с ней. Для обычного использования не нужны Python, Node.js и терминал.
+
+Плагин пока не добавлен в официальный каталог Obsidian. До публикации установи
+его вручную:
+
+1. Скачай ZIP репозитория с GitHub и распакуй его.
+2. Внутри своего хранилища создай папку плагина из таблицы ниже. Папка
+   `.obsidian` скрытая.
+3. Скопируй в папку `vaultmind` корневые файлы репозитория `manifest.json`,
+   `main.js` и `styles.css`.
+4. Перезапусти Obsidian. В **Настройки → Сторонние плагины** отключи
+   ограниченный режим, если Obsidian попросит, затем включи VaultMind в списке
+   установленных плагинов.
+5. Открой палитру команд (`Cmd+P` на macOS, `Ctrl+P` на Windows/Linux), запусти
+   **VaultMind: Индексировать заметки** и дождись завершения.
+6. Запусти **VaultMind: Поиск по заметкам**, введи вопрос и выбери результат.
+
+| Система | Папка плагина внутри хранилища | Как показать скрытые файлы |
+| --- | --- | --- |
+| macOS | `.obsidian/plugins/vaultmind/` | Finder: `Cmd+Shift+.` |
+| Windows | `.obsidian/plugins/vaultmind/` | Проводник: **Вид → Показать → Скрытые элементы** |
+| Linux | `.obsidian/plugins/vaultmind/` | В большинстве файловых менеджеров: `Ctrl+H` |
+
+При первой индексации автоматически скачивается квантованная модель с Hugging
+Face. Самый большой файл весит около 118 МБ; файлы токенизатора и настроек
+добавят ещё немного. ONNX WebAssembly может загружаться с jsDelivr. Модель
+кэшируется для следующих запусков. После изменения заметок снова запусти
+индексацию — автоматическое обновление пока не реализовано.
+
+### Python CLI
+
+CLI подойдёт тем, кому удобнее терминал или кто хочет смотреть результат
+сканирования. Он работает на macOS, Windows и Linux. `uv` создаёт окружение
+проекта и может установить нужную версию Python.
+
+#### 1. Установи `uv`
+
+macOS и Linux (Терминал):
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Другие способы установки — в [официальной инструкции `uv`](https://docs.astral.sh/uv/getting-started/installation/).
+
+#### 2. Скачай проект и установи зависимости
 
 ```bash
 git clone https://github.com/wersennyy/vaultmind.git
@@ -119,62 +256,68 @@ cd vaultmind
 uv sync
 ```
 
-### Использование
+#### 3. Просканируй и проиндексируй хранилище
 
-В `--vault` укажи путь к папке со своими Markdown-заметками. В PowerShell
-замени `MyVault` на название папки своего хранилища:
+Замени `MyVault` на название папки своего хранилища Obsidian.
+
+macOS и Linux:
 
 ```bash
-# macOS или Linux
 uv run vaultmind scan --vault "$HOME/Documents/Obsidian/MyVault"
 uv run vaultmind index --vault "$HOME/Documents/Obsidian/MyVault"
 ```
 
+Windows PowerShell:
+
 ```powershell
-# Windows PowerShell
 uv run vaultmind scan --vault "$HOME\Documents\Obsidian\MyVault"
 uv run vaultmind index --vault "$HOME\Documents\Obsidian\MyVault"
 ```
 
+`scan` показывает найденные заметки и фрагменты. `index` при первом запуске
+скачивает Python-модель и сохраняет локальную базу SQLite. В зависимости CLI
+входит PyTorch, поэтому ему нужно больше места и времени, чем плагину Obsidian.
+
+#### 4. Найди нужные заметки
+
 ```bash
-uv run vaultmind search "Как сделать скриншот на маке?"
+uv run vaultmind search "Как поменять горячие клавиши?"
 ```
 
-`scan` показывает, как разобрались заметки и чанки. `index` сохраняет их локально.
-`search` выводит ближайшие фрагменты; чем меньше расстояние, тем ближе результат.
-Для другой папки базы укажи `--db` в командах `index` и `search`.
-Целевой размер чанка — около 1 500 символов.
+Параметр `--limit 10` покажет больше фрагментов. Чтобы выбрать другую папку
+базы, добавь `--db PATH` к `index` и `search`. Путь по умолчанию:
 
-Путь к базе по умолчанию выбирается под текущую систему:
+- macOS: `~/Library/Application Support/VaultMind/index.sqlite3`
+- Windows: `%LOCALAPPDATA%/VaultMind/index.sqlite3`
+- Linux: `$XDG_DATA_HOME/vaultmind/index.sqlite3` или `~/.local/share/vaultmind/index.sqlite3`
 
-- macOS: `~/Library/Application Support/VaultMind/chroma`
-- Windows: `%LOCALAPPDATA%/VaultMind/chroma`
-- Linux: `$XDG_DATA_HOME/vaultmind/chroma` или `~/.local/share/vaultmind/chroma`
+В версии 0.2.0 CLI перешёл с ChromaDB на SQLite. Старые файлы ChromaDB не
+удаляются и не используются. Один раз запусти `index`, чтобы создать новую
+SQLite-базу.
 
-При первой индексации ChromaDB может скачать модель эмбеддингов. Индекс
-хранится на твоём компьютере; проект не отправляет текст заметок в облачную
-чат-модель.
+### Приватность и безопасность
 
-Модель ChromaDB по умолчанию `all-MiniLM-L6-v2` помечена как англоязычная в её
-[карточке модели](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2).
-Небольшая проверка на русском нашла ожидаемый фрагмент, но качество поиска по
-русским заметкам ещё нужно проверить на большем числе примеров.
+- Текст заметок и вопросы обрабатываются локально. VaultMind не отправляет их
+  во внешний AI-сервис или API обработки.
+- Python CLI отключает телеметрию библиотек Hugging Face и не отправляет
+  сохранённый токен при скачивании публичной модели. Локальная база SQLite не
+  запускает сетевой сервис и не имеет телеметрии.
+- Интернет нужен для установки пакетов и скачивания публичных файлов модели.
+  Плагин Obsidian может скачать ONNX WebAssembly с jsDelivr. Эти сервисы видят
+  запросы на скачивание файлов, но не текст заметок и не поисковые вопросы.
+- Плагин сохраняет текст фрагментов и эмбеддинги в
+  `.obsidian/plugins/vaultmind/data.json` внутри хранилища. Учитывай этот файл
+  при настройке резервного копирования и синхронизации `.obsidian`.
+- Не добавляй в Git личные заметки, токены, кэш модели и файлы базы.
 
-Держи хранилище заметок и созданную базу вне папки репозитория. Не добавляй в
-коммит личные Markdown-заметки или файлы ChromaDB.
+### Статус
 
-### Статус проекта
-
-VaultMind — ранний учебный проект. Качество поиска, обработка редких случаев
-Markdown и работа на разных системах ещё требуют проверки. Буду рад сообщениям
-об ошибках и небольшим понятным pull request’ам.
+VaultMind — ранний прототип. Для Python есть unit-тесты; для плагина есть
+unit-тесты, проверка типов и production-сборка. Плагин ещё нужно запустить в
+самом Obsidian на macOS, Windows и Linux. Мобильная версия пока не проверена.
+Качество поиска и обработка редких случаев Markdown требуют дальнейшей оценки.
 
 ### Лицензия
 
-VaultMind распространяется по лицензии MIT. Полный текст смотри в файле
-[LICENSE](LICENSE). Она разрешает использовать, изменять и распространять
-проект при сохранении уведомления об авторстве и текста лицензии.
-
----
-
-**Copyright / Авторские права:** © 2026 wersennyy.
+Проект распространяется по лицензии MIT. Мультиязычная модель MiniLM имеет
+лицензию Apache-2.0; см. [карточку модели](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2).

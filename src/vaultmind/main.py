@@ -6,7 +6,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from vaultmind.indexer import index_chunks, search_chunks
+from vaultmind.indexer import EMBEDDING_MODEL, index_chunks, search_chunks
 from vaultmind.parser import chunk_notes, scan_vault
 
 app = typer.Typer(add_completion=False)
@@ -14,13 +14,13 @@ console = Console()
 
 def default_db_path() -> Path:
     if sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / "VaultMind" / "chroma"
+        return Path.home() / "Library" / "Application Support" / "VaultMind" / "index.sqlite3"
     if sys.platform == "win32":
         base = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
-        return base / "VaultMind" / "chroma"
+        return base / "VaultMind" / "index.sqlite3"
 
     base = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")).expanduser()
-    return base / "vaultmind" / "chroma"
+    return base / "vaultmind" / "index.sqlite3"
 
 
 DEFAULT_DB = str(default_db_path())
@@ -77,7 +77,7 @@ def scan(
 @app.command()
 def index(
     vault_path: str = typer.Option(..., "--vault", "-v", help="Путь к папке хранилища Obsidian"),
-    db_path: str = typer.Option(DEFAULT_DB, "--db", help="Папка локальной базы ChromaDB"),
+    db_path: str = typer.Option(DEFAULT_DB, "--db", help="Путь к SQLite-файлу или папке базы"),
 ):
     path = Path(vault_path).expanduser()
     if not path.is_dir():
@@ -86,7 +86,7 @@ def index(
 
     console.print(f"\n[cyan]Индексация хранилища:[/cyan] {path}")
 
-    with console.status("[green]Подготовка чанков и сохранение в ChromaDB...[/green]"):
+    with console.status("[green]Подготовка фрагментов и сохранение локального индекса...[/green]"):
         notes = scan_vault(path)
         chunks = chunk_notes(notes)
         indexed = index_chunks(chunks, db_path)
@@ -95,6 +95,7 @@ def index(
         Panel(
             f"Заметок: [green]{len(notes)}[/green]\n"
             f"Чанков сохранено: [cyan]{indexed}[/cyan]\n"
+            f"Модель: [dim]{EMBEDDING_MODEL}[/dim]\n"
             f"База: [dim]{Path(db_path).expanduser()}[/dim]",
             title="Индексация завершена",
             expand=False,
@@ -105,7 +106,7 @@ def index(
 @app.command()
 def search(
     question: str = typer.Argument(..., help="Вопрос для поиска по заметкам"),
-    db_path: str = typer.Option(DEFAULT_DB, "--db", help="Папка локальной базы ChromaDB"),
+    db_path: str = typer.Option(DEFAULT_DB, "--db", help="Путь к SQLite-файлу или папке базы"),
     limit: int = typer.Option(5, "--limit", "-l", min=1),
 ):
     with console.status("[green]Ищу подходящие фрагменты...[/green]"):

@@ -5,6 +5,13 @@ build/
 dist/
 wheels/
 *.egg-info
+node_modules/
+coverage/
+
+# Local secrets and environment configuration
+.env
+.env.*
+!.env.example
 
 # Virtual environments
 .venv
@@ -16,3 +23,15 @@ wheels/
 # Local vector database
 chroma/
 chroma_db/
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+*.onnx
+.cache/
+
+# Obsidian vault configuration and model data
+.obsidian/
+models/
+
+# Obsidian plugin build dependencies
+obsidian-plugin/.pnpm-store/
