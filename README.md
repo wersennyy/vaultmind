@@ -4,10 +4,13 @@
 
 **Local semantic search for Obsidian notes**
 
-[![Obsidian](https://img.shields.io/badge/Obsidian-плагин-7C3AED)](https://obsidian.md/)
+[![Listed in Obsidian Community Plugins](https://img.shields.io/badge/Obsidian%20Community-listed-7C3AED)](https://community.obsidian.md/plugins/vaultmind-local-search)
 [![Python](https://img.shields.io/badge/Python%20CLI-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Latest release](https://img.shields.io/github/v/release/wersennyy/vaultmind?label=release)](https://github.com/wersennyy/vaultmind/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f.svg)](LICENSE)
 [![Status: prototype](https://img.shields.io/badge/status-прототип-orange)](#статус)
+
+**Установить в Obsidian:** [VaultMind Local Search в каталоге плагинов](https://community.obsidian.md/plugins/vaultmind-local-search) · Настройки → Сторонние плагины → Обзор
 
 [English](#english) · [Русский](#русский)
 
@@ -43,7 +46,7 @@ the device.
 indexing run; about 120 MB or more free space for the model and its supporting
 files. No Python, Node.js, or terminal is needed for normal use.
 
-VaultMind Local Search is listed in the Obsidian Community Plugins directory.
+VaultMind Local Search is listed in the [Obsidian Community Plugins directory](https://community.obsidian.md/plugins/vaultmind-local-search).
 In Obsidian, open **Settings → Community plugins → Browse**, search for
 `VaultMind Local Search`, and select **Install**. This works on macOS, Windows,
 and Linux without a separate installer or terminal. You can also install the
@@ -209,7 +212,7 @@ VaultMind помогает искать в большом хранилище Obs
 первой индексации и примерно 120 МБ свободного места для модели и файлов рядом
 с ней. Для обычного использования не нужны Python, Node.js и терминал.
 
-VaultMind Local Search уже опубликован в каталоге сторонних плагинов Obsidian.
+VaultMind Local Search уже опубликован в [каталоге сторонних плагинов Obsidian](https://community.obsidian.md/plugins/vaultmind-local-search).
 В приложении открой **Настройки → Сторонние плагины → Обзор**, найди
 `VaultMind Local Search` и нажми **Установить**. Плагин можно поставить так на
 macOS, Windows и Linux — отдельный установщик и терминал не нужны. При желании
