@@ -1,4 +1,6 @@
+import os
 from pathlib import Path
+import sys
 import typer
 from rich.console import Console
 from rich.panel import Panel
@@ -10,7 +12,18 @@ from vaultmind.parser import chunk_notes, scan_vault
 app = typer.Typer(add_completion=False)
 console = Console()
 
-DEFAULT_DB = str(Path.home() / "Library" / "Application Support" / "VaultMind" / "chroma")
+def default_db_path() -> Path:
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "VaultMind" / "chroma"
+    if sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+        return base / "VaultMind" / "chroma"
+
+    base = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")).expanduser()
+    return base / "vaultmind" / "chroma"
+
+
+DEFAULT_DB = str(default_db_path())
 
 
 @app.command()

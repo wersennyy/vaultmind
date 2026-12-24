@@ -12,3 +12,7 @@ wheels/
 # Local system files and scratch notes
 .DS_Store
 *.rtf
+
+# Local vector database
+chroma/
+chroma_db/
