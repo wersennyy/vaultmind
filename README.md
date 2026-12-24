@@ -40,15 +40,27 @@ uv sync
 
 ### Use it
 
-Set `--vault` to the folder containing your own Markdown notes:
+Set `--vault` to the folder containing your own Markdown notes. In PowerShell,
+replace `MyVault` with your vault folder name:
 
 ```bash
-uv run vaultmind scan --vault "/path/to/your/vault"
-uv run vaultmind index --vault "/path/to/your/vault"
+# macOS or Linux
+uv run vaultmind scan --vault "$HOME/Documents/Obsidian/MyVault"
+uv run vaultmind index --vault "$HOME/Documents/Obsidian/MyVault"
+```
+
+```powershell
+# Windows PowerShell
+uv run vaultmind scan --vault "$HOME\Documents\Obsidian\MyVault"
+uv run vaultmind index --vault "$HOME\Documents\Obsidian\MyVault"
+```
+
+```bash
 uv run vaultmind search "How do I take a screenshot on a Mac?"
 ```
 
 `scan` previews the parsed notes and chunks. `index` stores the chunks locally.
+Chunks target about 1,500 characters each.
 `search` returns the closest matching passages; a lower distance means a closer
 match. Use `--db` with `index` and `search` to select a different database path.
 
@@ -109,17 +121,29 @@ uv sync
 
 ### Использование
 
-В `--vault` укажи путь к папке со своими Markdown-заметками:
+В `--vault` укажи путь к папке со своими Markdown-заметками. В PowerShell
+замени `MyVault` на название папки своего хранилища:
 
 ```bash
-uv run vaultmind scan --vault "/путь/к/твоему/хранилищу"
-uv run vaultmind index --vault "/путь/к/твоему/хранилищу"
+# macOS или Linux
+uv run vaultmind scan --vault "$HOME/Documents/Obsidian/MyVault"
+uv run vaultmind index --vault "$HOME/Documents/Obsidian/MyVault"
+```
+
+```powershell
+# Windows PowerShell
+uv run vaultmind scan --vault "$HOME\Documents\Obsidian\MyVault"
+uv run vaultmind index --vault "$HOME\Documents\Obsidian\MyVault"
+```
+
+```bash
 uv run vaultmind search "Как сделать скриншот на маке?"
 ```
 
 `scan` показывает, как разобрались заметки и чанки. `index` сохраняет их локально.
 `search` выводит ближайшие фрагменты; чем меньше расстояние, тем ближе результат.
 Для другой папки базы укажи `--db` в командах `index` и `search`.
+Целевой размер чанка — около 1 500 символов.
 
 Путь к базе по умолчанию выбирается под текущую систему:
 

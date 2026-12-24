@@ -32,8 +32,8 @@ def scan(
     limit: int = typer.Option(5, "--limit", "-l"),
 ):
     path = Path(vault_path).expanduser()
-    if not path.exists():
-        console.print(f"[red]Путь не найден:[/red] {path}")
+    if not path.is_dir():
+        console.print(f"[red]Папка хранилища не найдена:[/red] {path}")
         raise typer.Exit(code=1)
 
     console.print(f"\n[cyan]Сканирование хранилища:[/cyan] {path}")

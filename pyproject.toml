@@ -1,7 +1,7 @@
 [project]
 name = "vaultmind"
 version = "0.1.0"
-description = "Parsing and chunking tools for Obsidian notes"
+description = "Local semantic search for Obsidian notes"
 license = "MIT"
 license-files = ["LICENSE"]
 readme = "README.md"
@@ -9,7 +9,6 @@ requires-python = ">=3.9"
 dependencies = [
     "chromadb>=1.5.9",
     "rich>=15.0.0",
-    "sentence-transformers>=5.1.2",
     "typer>=0.23.2",
 ]
 
