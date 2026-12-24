@@ -2,12 +2,18 @@
 
 [Obsidian Community](https://community.obsidian.md/plugins/vaultmind-local-search) · [English](#english) · [Русский](#русский) · [Full guide / Руководство](docs/GUIDE.md)
 
+[![Install in Obsidian / Установка в Obsidian](docs/assets/vaultmind-install.svg)](https://community.obsidian.md/plugins/vaultmind-local-search)
+
+| On your device | Russian + English |
+| :---: | :---: |
+| [![Local search / Локальный поиск](docs/assets/vaultmind-local.svg)](docs/GUIDE.md#privacy-and-security) | [![Multilingual search / Мультиязычный поиск](docs/assets/vaultmind-languages.svg)](docs/GUIDE.md#how-it-works) |
+
 ## English
 
-Find relevant passages in your Markdown notes using a question or phrase in
-Russian or English. VaultMind searches by meaning and shows excerpts with links
-to the original notes. Results are retrieved from your vault; the plugin does
-not generate answers with a chat model.
+**Available in Obsidian Community Plugins.** Install VaultMind directly from
+Obsidian and find passages in your notes using a question in Russian or English.
+Search runs on your device and returns excerpts with links to the original notes.
+The plugin retrieves existing passages; it does not generate chat answers.
 
 ### Getting started
 
@@ -41,10 +47,10 @@ details, upgrading from 0.2.0, and the optional Python CLI.
 
 ## Русский
 
-Находите подходящие фрагменты Markdown-заметок по вопросу или фразе на русском
-или английском. VaultMind ищет по смыслу и показывает выдержки со ссылками на
-исходные заметки. Результаты берутся из вашего хранилища; плагин не генерирует
-ответы чат-моделью.
+**Уже в каталоге Community Plugins.** Установите VaultMind прямо из приложения
+Obsidian и находите фрагменты заметок по вопросу на русском или английском.
+Поиск работает на вашем устройстве и показывает выдержки со ссылками на заметки.
+Плагин находит существующие фрагменты, но не генерирует ответы чат-моделью.
 
 ### Начало работы
 
@@ -83,3 +89,5 @@ details, upgrading from 0.2.0, and the optional Python CLI.
 **License / Лицензия:** [MIT](LICENSE). The multilingual MiniLM model uses
 Apache-2.0 / Модель MiniLM распространяется по Apache-2.0 —
 [model card / карточка модели](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2).
+
+![End of page / Конец страницы](docs/assets/vaultmind-footer.svg)

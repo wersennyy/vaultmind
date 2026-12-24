@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="172" viewBox="0 0 380 172" role="img" aria-labelledby="title desc">
+  <title id="title">Russian + English / Русский + English</title>
+  <desc id="desc">MULTILINGUAL SEARCH</desc>
+  <rect x="1" y="1" width="378" height="170" rx="16" fill="#15151A" stroke="#303038"/>
+  <g fill="none" stroke="#E8FF4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 27h17m-8-5v5m-6 0c1 9 6 14 14 17m-3-17c-1 8-7 15-15 18m21-10 8 17m-8-17-8 17m3-5h10"/></g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+    <text x="22" y="88" font-size="20" font-weight="600" fill="#F5F5F5">Russian + English</text>
+    <text x="22" y="115" font-size="15" fill="#AAAAAF">Русский + English</text>
+    <text x="22" y="148" font-size="11" letter-spacing="1.1" fill="#E8FF4A">MULTILINGUAL SEARCH</text>
+  </g>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="130" viewBox="0 0 1200 130" role="img" aria-labelledby="title desc">
+  <title id="title">VaultMind — end of page / конец страницы</title>
+  <desc id="desc">Graphite footer with a lime wave matching the wersennyy profile.</desc>
+  <defs>
+    <linearGradient id="slab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15151A"/><stop offset="1" stop-color="#0E0E10"/></linearGradient>
+    <clipPath id="wave"><path d="M0 26C50 34 100 42 150 42S250 34 300 26S400 10 450 10S550 18 600 26S700 42 750 42S850 34 900 26S1000 10 1050 10S1150 18 1200 26V118Q1200 130 1188 130H12Q0 130 0 118Z"/></clipPath>
+  </defs>
+  <g clip-path="url(#wave)">
+    <rect width="1200" height="130" fill="url(#slab)"/>
+    <path d="M0 52C140 100 260 40 400 28S620 50 750 65S930 55 1050 36S1150 19 1200 23V0H0Z" fill="#1F1F26"/>
+    <path d="M0 82C150 35 230 37 380 73S550 88 700 48S900 81 1050 82S1160 58 1200 50V0H0Z" fill="#E8FF4A" opacity=".07"/>
+  </g>
+  <path d="M0 26C50 34 100 42 150 42S250 34 300 26S400 10 450 10S550 18 600 26S700 42 750 42S850 34 900 26S1000 10 1050 10S1150 18 1200 26" fill="none" stroke="#E8FF4A" stroke-width="3"/>
+</svg>
