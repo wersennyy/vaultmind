@@ -43,8 +43,12 @@ the device.
 indexing run; about 120 MB or more free space for the model and its supporting
 files. No Python, Node.js, or terminal is needed for normal use.
 
-The plugin is not in the Obsidian Community Plugins directory yet. Until it is
-reviewed there, install this build manually:
+The plugin is not in the Obsidian Community Plugins directory yet. Once the
+directory approves it, users can install VaultMind inside Obsidian from
+**Settings → Community plugins → Browse** by searching for `VaultMind` and
+selecting **Install**. This route works across desktop operating systems and
+does not require a separate installer or terminal. Until approval, install
+this build manually:
 
 1. Download the repository ZIP from GitHub and extract it.
 2. In your vault, create the plugin folder shown below. The `.obsidian` folder
@@ -199,8 +203,11 @@ VaultMind помогает искать в большом хранилище Obs
 первой индексации и примерно 120 МБ свободного места для модели и файлов рядом
 с ней. Для обычного использования не нужны Python, Node.js и терминал.
 
-Плагин пока не добавлен в официальный каталог Obsidian. До публикации установи
-его вручную:
+Плагин пока не добавлен в официальный каталог Obsidian. После одобрения его
+можно будет установить прямо в приложении: **Настройки → Сторонние плагины →
+Обзор**, найти `VaultMind` и нажать **Установить**. Этот способ будет работать
+на настольных ОС и не потребует отдельного установщика или терминала. Пока
+каталог не одобрил плагин, установи его вручную:
 
 1. Скачай ZIP репозитория с GitHub и распакуй его.
 2. Внутри своего хранилища создай папку плагина из таблицы ниже. Папка
