@@ -1,43 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="680" viewBox="0 0 1440 680" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="260" viewBox="0 0 1200 260" role="img" aria-labelledby="title desc">
   <title id="title">VaultMind Local Search</title>
-  <desc id="desc">Illustration: a question about keyboard shortcuts finds a note about key combinations. Semantic search runs on your device.</desc>
+  <desc id="desc">Semantic search for Obsidian notes. Graphite banner with a lime wave, matching the wersennyy profile palette.</desc>
   <defs>
-    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#fafafb"/><stop offset="1" stop-color="#eeeef6"/></linearGradient>
-    <linearGradient id="accent" x2="1" y2="1"><stop stop-color="#997aff"/><stop offset="1" stop-color="#5943cb"/></linearGradient>
-    <radialGradient id="glow"><stop stop-color="#d9d0fa" stop-opacity=".6"/><stop offset="1" stop-color="#eae6fa" stop-opacity="0"/></radialGradient>
-    <filter id="shadow" x="-20%" y="-30%" width="140%" height="180%"><feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#252145" flood-opacity=".07"/></filter>
+    <linearGradient id="slab" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0E0E10"/>
+      <stop offset="1" stop-color="#15151A"/>
+    </linearGradient>
+    <clipPath id="waveclip">
+      <path d="M12 0H1188Q1200 0 1200 12V228C1100 256 1050 256 950 230S800 202 700 228S550 256 450 230S300 202 200 228S50 256 0 236V12Q0 0 12 0Z"/>
+    </clipPath>
   </defs>
-  <rect width="1440" height="680" rx="32" fill="url(#bg)"/>
-  <ellipse cx="1130" cy="320" rx="390" ry="350" fill="url(#glow)"/>
-  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
-    <rect x="80" y="80" width="54" height="54" rx="16" fill="url(#accent)"/>
-    <path d="M94 97l13 22 13-22M99 97l8 13 8-13" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="151" y="115" font-size="25" font-weight="600" fill="#24232a">VaultMind</text>
-    <text x="80" y="251" font-size="62" font-weight="650" letter-spacing="-2.5" fill="#1d1d23">Find the thought.</text>
-    <text x="80" y="327" font-size="62" font-weight="650" letter-spacing="-2.5" fill="#7061b3">Keep it local.</text>
-    <text x="83" y="390" font-size="23" fill="#696874">Semantic search for your Obsidian notes.</text>
-    <text x="83" y="428" font-size="23" fill="#696874">Ваши заметки. Поиск по смыслу.</text>
-    <rect x="82" y="494" width="122" height="36" rx="18" fill="#fff"/>
-    <text x="143" y="518" text-anchor="middle" font-size="14" font-weight="600" fill="#666171">ON DEVICE</text>
-    <rect x="215" y="494" width="104" height="36" rx="18" fill="#fff"/>
-    <text x="267" y="518" text-anchor="middle" font-size="14" font-weight="600" fill="#666171">RU + EN</text>
-    <rect x="330" y="494" width="128" height="36" rx="18" fill="#fff"/>
-    <text x="394" y="518" text-anchor="middle" font-size="14" font-weight="600" fill="#666171">OPEN SOURCE</text>
-    <g filter="url(#shadow)">
-      <rect x="775" y="147" width="579" height="103" rx="23" fill="#fff" stroke="#e8e5ee"/>
-      <circle cx="817" cy="194" r="9" fill="none" stroke="#8a819a" stroke-width="2"/>
-      <path d="M824 201l7 7" stroke="#8a819a" stroke-width="2" stroke-linecap="round"/>
-      <text x="849" y="205" font-size="22" fill="#3b3549">Как поменять горячие клавиши?</text>
-      <rect x="775" y="277" width="579" height="230" rx="23" fill="#fff" stroke="#e8e5ee"/>
-      <rect x="802" y="308" width="40" height="46" rx="9" fill="#f2eefe"/>
-      <path d="M813 321h16m-16 7h16m-16 7h11" stroke="#8f76cc" stroke-width="2" stroke-linecap="round"/>
-      <text x="859" y="327" font-size="23" font-weight="600" fill="#302b3b">Сочетания клавиш</text>
-      <text x="859" y="354" font-size="15" fill="#97909f">Настройки приложения</text>
-      <rect x="802" y="380" width="524" height="47" rx="10" fill="#f7f5fc"/>
-      <text x="819" y="410" font-size="20" fill="#5b4b7f">Изменение сочетаний клавиш…</text>
-      <text x="804" y="470" font-size="16" fill="#8b8199">A matching passage. A link to your note.</text>
-    </g>
-    <text x="1064" y="551" text-anchor="middle" font-size="14" fill="#96909f">Illustrative example · Пример поиска</text>
-    <text x="83" y="615" font-size="14" letter-spacing="1.5" fill="#93909b">VAULTMIND LOCAL SEARCH</text>
+  <g clip-path="url(#waveclip)">
+    <rect width="1200" height="260" fill="url(#slab)"/>
+    <path d="M0 211C140 256 210 166 350 198S550 250 700 206S900 188 1040 218S1150 236 1200 212V260H0Z" fill="#1F1F26"/>
+    <path d="M0 218C120 178 180 179 310 218S510 252 650 217S850 180 1000 220S1130 236 1200 209V260H0Z" fill="#E8FF4A" opacity=".07"/>
   </g>
+  <path d="M0 236C50 256 100 254 200 228S350 204 450 230S600 254 700 228S850 204 950 230S1100 256 1200 228" fill="none" stroke="#E8FF4A" stroke-width="3"/>
+  <text x="600" y="116" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="54" font-weight="700" letter-spacing="1" fill="#F5F5F5">VaultMind Local Search</text>
+  <text x="600" y="161" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" letter-spacing="2" fill="#E8FF4A">your notes · semantic search · on your device</text>
 </svg>

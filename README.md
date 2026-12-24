@@ -1,28 +1,6 @@
-<div align="center">
+![VaultMind Local Search — semantic search for Obsidian notes](docs/assets/vaultmind-overview.svg)
 
-# VaultMind Local Search
-
-**Find the thought. Keep it local.**
-
-**Ваши заметки. Поиск по смыслу.**
-
-[Obsidian Community](https://community.obsidian.md/plugins/vaultmind-local-search) · [Full guide / Полное руководство](docs/GUIDE.md) · [English](#english) · [Русский](#русский)
-
-</div>
-
-![VaultMind: a question finds a relevant passage in your notes / Поиск подходящего фрагмента по вопросу. Illustration / Иллюстрация.](docs/assets/vaultmind-overview.svg)
-
-<div align="center">
-
-**On your device · Russian & English · Open source**
-
-**На устройстве · Русский и английский · Открытый код**
-
-[Install from the catalog / Установить из каталога](https://community.obsidian.md/plugins/vaultmind-local-search)
-
-</div>
-
----
+[Obsidian Community](https://community.obsidian.md/plugins/vaultmind-local-search) · [English](#english) · [Русский](#русский) · [Full guide / Руководство](docs/GUIDE.md)
 
 ## English
 
@@ -31,7 +9,7 @@ Russian or English. VaultMind searches by meaning and shows excerpts with links
 to the original notes. Results are retrieved from your vault; the plugin does
 not generate answers with a chat model.
 
-### Ready in a few steps
+### Getting started
 
 1. Open **Settings → Community plugins → Browse** in Obsidian.
 2. Find **VaultMind Local Search**, select **Install**, then enable it.
@@ -49,7 +27,7 @@ fetch a multilingual model from Hugging Face: its largest file is about
 may also download its ONNX WebAssembly runtime from jsDelivr. Python and a
 terminal are not required. Mobile behavior has not been verified.
 
-### Your notes stay yours
+### Privacy
 
 Note text and search queries are processed on your device and are not sent to
 an AI service. The index includes note excerpts and is saved inside your vault
@@ -68,7 +46,7 @@ details, upgrading from 0.2.0, and the optional Python CLI.
 исходные заметки. Результаты берутся из вашего хранилища; плагин не генерирует
 ответы чат-моделью.
 
-### Несколько шагов до первого результата
+### Начало работы
 
 1. В Obsidian откройте **Настройки → Сторонние плагины → Обзор**.
 2. Найдите **VaultMind Local Search**, нажмите **Установить** и включите плагин.
@@ -87,7 +65,7 @@ details, upgrading from 0.2.0, and the optional Python CLI.
 в кэше. Компонент ONNX WebAssembly может загружаться с jsDelivr. Python и
 терминал не нужны. Работа на мобильных устройствах пока не проверялась.
 
-### Ваши заметки остаются вашими
+### Приватность
 
 Текст заметок и поисковые запросы обрабатываются на устройстве и не передаются
 в сервисы ИИ. Индекс содержит фрагменты заметок и хранится в файле
