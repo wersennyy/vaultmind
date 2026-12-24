@@ -1,4 +1,4 @@
-![VaultMind Local Search — semantic search for Obsidian notes](docs/assets/vaultmind-overview.svg)
+![VaultMind Local Search — semantic search for Obsidian notes](docs/assets/vaultmind-graphite-lime.svg)
 
 [Obsidian Community](https://community.obsidian.md/plugins/vaultmind-local-search) · [English](#english) · [Русский](#русский) · [Full guide / Руководство](docs/GUIDE.md)
 
