@@ -1,5 +1,42 @@
 # VaultMind review / Проверка VaultMind
 
+## Community follow-up — 2026-12-25
+
+The owner dashboard detected release 0.3.0 at `4ee8c07` after a manual
+**Check for new releases**. The scan is still **Pending**; these results are
+incomplete and do not establish a final rating:
+
+- Verified GitHub attestations for `main.js` and `styles.css`.
+- No known vulnerable dependencies found.
+- No obfuscation detected.
+- Vault Read through the Obsidian API passed.
+- Vault enumeration remains a recommendation, as expected for indexing.
+- The current behavior section does not list dynamic code execution. Source
+  analysis and build verification must still finish before drawing a final conclusion.
+
+The public About text was updated and verified. It now describes hybrid search,
+optional index updates, both interface languages, model/runtime downloads and
+plaintext-index sync/backup implications. The concise bilingual README was
+published and verified on the public listing in both languages. There is no separate Overview field in the current listing editor.
+See [listing management](https://docs.obsidian.md/community-directory/manage-entry)
+and [listing contents](https://obsidian.md/help/community-directory).
+
+The public 0.3.0 release is not a draft or prerelease. SHA-256 checks of all three
+downloaded release assets matched the local files. This documentation update
+does not change the plugin code, release tag, assets, guide, or design files.
+
+### Проверка через кабинет Community — 25 декабря 2026
+
+Кабинет обнаружил 0.3.0 (`4ee8c07`), проверка ещё **Pending**. Уже подтверждены
+аттестации двух файлов, отсутствие известных уязвимых зависимостей и обфускации,
+чтение через Obsidian API. Перечисление файлов осталось рекомендацией. Пункт о
+динамическом коде в текущем разделе поведения не отображается, но окончательный
+вывод возможен после завершения всех проверок.
+
+Новый About сохранён и проверен на публичной странице. Краткий двуязычный README
+опубликован и проверен на публичной странице на обоих языках. Отдельного поля
+Overview в редакторе нет. Файлы релиза повторно сверены по SHA-256: совпадают.
+
 ## 0.3.0 follow-up
 
 This section supersedes the older plugin runtime/test limitations below where

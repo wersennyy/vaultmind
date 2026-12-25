@@ -1,10 +1,12 @@
 ![VaultMind Local Search](https://raw.githubusercontent.com/wersennyy/vaultmind/main/docs/assets/vaultmind-graphite-lime.svg)
 
-<p align="center">
-  <a href="https://github.com/wersennyy/vaultmind/blob/main/docs/GUIDE.md"><img src="https://raw.githubusercontent.com/wersennyy/vaultmind/main/docs/assets/vaultmind-guide.svg" width="32%" alt="Quick start / Начало работы"></a>
-  <a href="https://github.com/wersennyy/vaultmind/blob/main/docs/GUIDE.md#privacy-and-security"><img src="https://raw.githubusercontent.com/wersennyy/vaultmind/main/docs/assets/vaultmind-local.svg" width="32%" alt="Local search / Локальный поиск"></a>
-  <a href="https://github.com/wersennyy/vaultmind/blob/main/docs/GUIDE.md#how-it-works"><img src="https://raw.githubusercontent.com/wersennyy/vaultmind/main/docs/assets/vaultmind-languages.svg" width="32%" alt="Multilingual search / Мультиязычный поиск"></a>
-</p>
+<table>
+  <tr>
+    <td width="33%" align="center"><a href="https://github.com/wersennyy/vaultmind/blob/main/docs/GUIDE.md"><img src="https://raw.githubusercontent.com/wersennyy/vaultmind/main/docs/assets/vaultmind-guide.svg" width="100%" alt="Quick start / Начало работы"></a></td>
+    <td width="33%" align="center"><a href="https://github.com/wersennyy/vaultmind/blob/main/docs/GUIDE.md#privacy-and-security"><img src="https://raw.githubusercontent.com/wersennyy/vaultmind/main/docs/assets/vaultmind-local.svg" width="100%" alt="Local search / Локальный поиск"></a></td>
+    <td width="33%" align="center"><a href="https://github.com/wersennyy/vaultmind/blob/main/docs/GUIDE.md#how-it-works"><img src="https://raw.githubusercontent.com/wersennyy/vaultmind/main/docs/assets/vaultmind-languages.svg" width="100%" alt="Multilingual search / Мультиязычный поиск"></a></td>
+  </tr>
+</table>
 
 ## English
 
