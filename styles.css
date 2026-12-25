@@ -1,25 +1,147 @@
-.vaultmind-search-input {
-  width: 100%;
-  margin-bottom: 0.75rem;
+/* Scoped to VaultMind. Keep the host app's light/dark theme and typography. */
+.modal.vaultmind-search-modal {
+  width: min(660px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: min(780px, 85vh);
+  display: flex;
+  flex-direction: column;
 }
 
-.vaultmind-results {
-  display: grid;
-  gap: 0.5rem;
-  margin-top: 1rem;
+.vaultmind-search-modal .modal-title {
+  font-size: var(--font-ui-large);
+  font-weight: var(--font-semibold);
+  line-height: 1.4;
+  padding-right: 28px;
+  overflow-wrap: anywhere;
 }
 
-.vaultmind-result {
-  display: grid;
-  gap: 0.4rem;
+.vaultmind-search-modal .modal-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.vaultmind-search-modal .vaultmind-search-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.vaultmind-search-modal input.vaultmind-search-input {
+  flex: 1;
+  min-width: 0;
   width: 100%;
-  padding: 0.75rem;
+  height: 40px;
+  margin: 0;
+  font-size: var(--font-ui-medium);
+}
+
+.vaultmind-search-modal button.vaultmind-search-submit {
+  flex-shrink: 0;
+  height: 40px;
+  padding: 0 16px;
+  margin: 0;
+}
+
+.vaultmind-search-modal .vaultmind-results {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 3px;
+  margin: -3px;
+}
+
+.vaultmind-search-modal .vaultmind-search-message,
+.vaultmind-search-modal .vaultmind-results-summary {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+/* Obsidian themes give buttons a fixed height. Result cards must grow with text. */
+.vaultmind-search-modal button.vaultmind-result {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  flex-shrink: 0;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  padding: 15px 16px;
+  margin: 0;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  box-shadow: none;
   text-align: left;
   white-space: normal;
+  overflow: hidden;
+  cursor: pointer;
+  line-height: 1.5;
 }
 
-.vaultmind-result span {
-  color: var(--text-muted);
-  font-size: var(--font-smaller);
+.vaultmind-search-modal button.vaultmind-result:hover {
+  background: var(--background-secondary);
+  border-color: var(--background-modifier-border-hover);
+}
+
+.vaultmind-search-modal button.vaultmind-result:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 1px;
+}
+
+.vaultmind-search-modal .vaultmind-result-title,
+.vaultmind-search-modal .vaultmind-result-section,
+.vaultmind-search-modal .vaultmind-result-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.vaultmind-search-modal .vaultmind-result-title {
+  -webkit-line-clamp: 2;
+  font-size: var(--font-ui-medium);
+  font-weight: var(--font-semibold);
+  color: var(--text-normal);
+}
+
+.vaultmind-search-modal .vaultmind-result-section {
+  -webkit-line-clamp: 1;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
   font-weight: normal;
+}
+
+.vaultmind-search-modal .vaultmind-result-preview {
+  -webkit-line-clamp: 3;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-weight: normal;
+  line-height: 1.6;
+}
+
+@media (max-width: 480px) {
+  .modal.vaultmind-search-modal { width: calc(100vw - 20px); max-width: calc(100vw - 20px); }
+  .vaultmind-search-modal button.vaultmind-result { padding: 12px; }
 }

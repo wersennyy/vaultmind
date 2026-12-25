@@ -1,10 +1,12 @@
 import os
+import sqlite3
 from pathlib import Path
 import sys
 import typer
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
+from rich.markup import escape
 
 from vaultmind.indexer import EMBEDDING_MODEL, index_chunks, search_chunks
 from vaultmind.parser import chunk_notes, scan_vault
@@ -29,14 +31,14 @@ DEFAULT_DB = str(default_db_path())
 @app.command()
 def scan(
     vault_path: str = typer.Option(..., "--vault", "-v", help="Путь к папке хранилища Obsidian"),
-    limit: int = typer.Option(5, "--limit", "-l"),
+    limit: int = typer.Option(5, "--limit", "-l", min=1),
 ):
     path = Path(vault_path).expanduser()
     if not path.is_dir():
-        console.print(f"[red]Папка хранилища не найдена:[/red] {path}")
+        console.print(f"[red]Папка хранилища не найдена:[/red] {escape(str(path))}")
         raise typer.Exit(code=1)
 
-    console.print(f"\n[cyan]Сканирование хранилища:[/cyan] {path}")
+    console.print(f"\n[cyan]Сканирование хранилища:[/cyan] {escape(str(path))}")
 
     with console.status("[green]Обработка заметок...[/green]"):
         notes = scan_vault(path)
@@ -65,10 +67,10 @@ def scan(
         if len(c["text"]) > 120:
             preview += "..."
         table.add_row(
-            c["chunk_id"],
-            f"{c['title']} > {c['section']}",
-            links_str,
-            preview,
+            escape(c["chunk_id"]),
+            escape(f"{c['title']} > {c['section']}"),
+            escape(links_str),
+            escape(preview),
         )
 
     console.print(table)
@@ -81,22 +83,26 @@ def index(
 ):
     path = Path(vault_path).expanduser()
     if not path.is_dir():
-        console.print(f"[red]Папка хранилища не найдена:[/red] {path}")
+        console.print(f"[red]Папка хранилища не найдена:[/red] {escape(str(path))}")
         raise typer.Exit(code=1)
 
-    console.print(f"\n[cyan]Индексация хранилища:[/cyan] {path}")
+    console.print(f"\n[cyan]Индексация хранилища:[/cyan] {escape(str(path))}")
 
-    with console.status("[green]Подготовка фрагментов и сохранение локального индекса...[/green]"):
-        notes = scan_vault(path)
-        chunks = chunk_notes(notes)
-        indexed = index_chunks(chunks, db_path)
+    try:
+        with console.status("[green]Подготовка фрагментов и сохранение локального индекса...[/green]"):
+            notes = scan_vault(path)
+            chunks = chunk_notes(notes)
+            indexed = index_chunks(chunks, db_path)
+    except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
+        console.print(f"[red]Индексация не выполнена:[/red] {escape(str(error))}")
+        raise typer.Exit(code=1) from error
 
     console.print(
         Panel(
             f"Заметок: [green]{len(notes)}[/green]\n"
             f"Чанков сохранено: [cyan]{indexed}[/cyan]\n"
             f"Модель: [dim]{EMBEDDING_MODEL}[/dim]\n"
-            f"База: [dim]{Path(db_path).expanduser()}[/dim]",
+            f"База: [dim]{escape(str(Path(db_path).expanduser()))}[/dim]",
             title="Индексация завершена",
             expand=False,
         )
@@ -109,8 +115,12 @@ def search(
     db_path: str = typer.Option(DEFAULT_DB, "--db", help="Путь к SQLite-файлу или папке базы"),
     limit: int = typer.Option(5, "--limit", "-l", min=1),
 ):
-    with console.status("[green]Ищу подходящие фрагменты...[/green]"):
-        results = search_chunks(question, db_path, limit=limit)
+    try:
+        with console.status("[green]Ищу подходящие фрагменты...[/green]"):
+            results = search_chunks(question, db_path, limit=limit)
+    except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
+        console.print(f"[red]Поиск не выполнен:[/red] {escape(str(error))}")
+        raise typer.Exit(code=1) from error
 
     if not results:
         console.print("В базе пока нет чанков. Сначала запусти команду [bold]vaultmind index[/bold].")
@@ -129,9 +139,9 @@ def search(
             preview += "..."
         table.add_row(
             str(number),
-            f"{metadata.get('title', '')} > {metadata.get('section', '')}",
+            escape(f"{metadata.get('title', '')} > {metadata.get('section', '')}"),
             f"{result['distance']:.4f}",
-            preview,
+            escape(preview),
         )
 
     console.print(table)

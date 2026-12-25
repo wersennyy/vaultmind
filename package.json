@@ -1,6 +1,6 @@
 {
   "name": "vaultmind",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "private": true,
   "packageManager": "pnpm@11.25.0",
   "engines": {

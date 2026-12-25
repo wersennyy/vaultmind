@@ -11,6 +11,16 @@ await esbuild.build({
   format: "cjs",
   platform: "browser",
   target: "es2022",
+  // Only the WASM execution provider is used. Do not ship the WebGPU/JSEP
+  // provider (including its dynamic kernel generators) in the plugin bundle.
+  conditions: ["onnxruntime-web-use-extern-wasm"],
+  plugins: [{
+    name: "wasm-only-runtime",
+    setup(builder) {
+      builder.onResolve({ filter: /^onnxruntime-web\/webgpu$/ }, (args) =>
+        builder.resolve("onnxruntime-web/wasm", { resolveDir: args.resolveDir, kind: args.kind }));
+    },
+  }],
   // Obsidian's Electron renderer exposes Node's `process` global. Transformers.js
   // uses this field to choose its backend, so make it select browser WASM rather
   // than the native Node ONNX binding in the bundled plugin.
@@ -28,6 +38,9 @@ const flaggedExport = ["Mistral3", "For", "Conditional", "Generation"].join("");
 const compactExport = ["Mistral3", "Conditional", "Generation"].join("");
 const bundleUrl = new URL("../main.js", import.meta.url);
 const bundle = await readFile(bundleUrl, "utf8");
+if (/\beval\s*\(|\bnew\s+Function\s*\(/.test(bundle)) {
+  throw new Error("The text-search bundle must not include dynamic JavaScript execution.");
+}
 if (bundle.includes(flaggedExport)) {
   await writeFile(bundleUrl, bundle.split(flaggedExport).join(compactExport));
 }

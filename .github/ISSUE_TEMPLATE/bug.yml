@@ -1,0 +1,20 @@
+name: Bug report / Ошибка
+description: Report a reproducible problem using fictional notes. Опишите проблему на вымышленном примере.
+body:
+  - type: markdown
+    attributes:
+      value: "Do not upload your vault, data.json, tokens or personal paths. Не загружайте хранилище, индекс, токены или личные пути. For security concerns use the private security report."
+  - type: input
+    id: versions
+    attributes:
+      label: Versions and system / Версии и система
+      placeholder: "VaultMind 0.x.x; Obsidian 1.x.x; macOS / Windows / Linux"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps and expected result / Шаги и ожидаемый результат
+      description: Include a small fictional example. Приложите небольшой вымышленный пример.
+    validations:
+      required: true

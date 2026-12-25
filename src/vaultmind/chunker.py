@@ -39,8 +39,23 @@ def chunk_note(
     source_identity = path or f"{title}\0{content}"
     note_id = hashlib.sha256(source_identity.encode("utf-8")).hexdigest()[:12]
 
-    header_pattern = re.compile(r"^(\#{1,6})\s+(.+)$", re.MULTILINE)
-    matches = list(header_pattern.finditer(content))
+    header_pattern = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t]*\r?$", re.MULTILINE)
+    matches = []
+    fence_char = None
+    fence_size = 0
+    offset = 0
+    for line in content.splitlines(keepends=True):
+        fence = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line.rstrip("\r\n"))
+        if fence_char is not None:
+            if fence and fence[1][0] == fence_char and len(fence[1]) >= fence_size and not fence[2].strip():
+                fence_char = None
+        elif fence:
+            fence_char, fence_size = fence[1][0], len(fence[1])
+        else:
+            match = header_pattern.match(content, offset)
+            if match:
+                matches.append(match)
+        offset += len(line)
     chunks = []
 
     if not matches:

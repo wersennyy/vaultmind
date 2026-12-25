@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -55,7 +56,14 @@ def _database_file(db_path: str | Path) -> Path:
         database = path
     else:
         database = path / DATABASE_FILENAME
-    database.parent.mkdir(parents=True, exist_ok=True)
+    database.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    # The index contains note text: new databases must not be world-readable.
+    try:
+        descriptor = os.open(database, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        pass
+    else:
+        os.close(descriptor)
     return database
 
 
@@ -173,6 +181,9 @@ def search_chunks(
         ).fetchone()
         if metadata is not None and metadata["value"] != collection_name:
             return []
+        model = connection.execute(
+            "SELECT value FROM index_metadata WHERE key = ?", ("model",)
+        ).fetchone()
         rows = connection.execute(
             "SELECT chunk_id, text, title, section, section_path, path, links, embedding "
             "FROM chunks"
@@ -182,6 +193,8 @@ def search_chunks(
         return []
 
     if query_embedding is None:
+        if model is None or model["value"] != f"{EMBEDDING_MODEL}@{MODEL_REVISION}":
+            raise ValueError("Модель индекса изменилась. Повторно запустите vaultmind index.")
         query_vector = _embed_texts([query])[0]
     else:
         query_vector = np.asarray(query_embedding, dtype=np.float32)
@@ -191,8 +204,11 @@ def search_chunks(
     matching_rows: list[sqlite3.Row] = []
     vectors: list[np.ndarray] = []
     for row in rows:
-        vector = np.frombuffer(row["embedding"], dtype=np.float32)
-        if vector.size == query_vector.size:
+        data = row["embedding"]
+        if len(data) % np.dtype(np.float32).itemsize:
+            continue
+        vector = np.frombuffer(data, dtype=np.float32)
+        if vector.size == query_vector.size and np.isfinite(vector).all():
             matching_rows.append(row)
             vectors.append(vector)
     if not vectors:

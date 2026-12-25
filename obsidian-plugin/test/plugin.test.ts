@@ -1,0 +1,233 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createRequire } from "node:module";
+import vm from "node:vm";
+import { build } from "esbuild";
+
+// Small host fixture for behavioral checks, not a browser/layout substitute.
+class Element {
+  children: Element[] = [];
+  handlers = new Map<string, (event: any) => void>();
+  attributes: Record<string, string> = {};
+  text = "";
+  cls = "";
+  value = "";
+  disabled = false;
+  type = "";
+  tag: string;
+  doc: { activeElement: Element | null };
+  constructor(tag: string, doc: { activeElement: Element | null } = { activeElement: null }) {
+    this.tag = tag; this.doc = doc;
+  }
+  createEl(tag: string, options: any = {}): Element {
+    const element = new Element(tag, this.doc);
+    element.text = options.text ?? ""; element.cls = options.cls ?? "";
+    element.attributes = options.attr ?? {}; element.type = options.type ?? "";
+    this.children.push(element); return element;
+  }
+  createDiv(options?: any): Element { return this.createEl("div", options); }
+  empty(): void { this.children = []; }
+  addClass(cls: string): void { this.cls += ` ${cls}`; }
+  setAttribute(name: string, value: string): void { this.attributes[name] = value; }
+  setText(text: string): void { this.text = text; }
+  focus(): void { this.doc.activeElement = this; }
+  addEventListener(name: string, callback: (event: any) => void): void { this.handlers.set(name, callback); }
+  all(): Element[] { return this.children.flatMap((child) => [child, ...child.all()]); }
+  querySelectorAll(): Element[] { return this.all().filter((child) => child.tag === "button" && child.cls === "vaultmind-result"); }
+}
+
+async function fixture(saved: unknown = null) {
+  const state: any = { saved, saves: [], notices: [], texts: [], timers: new Map(), nextTimer: 0,
+    handlers: new Map(), modelHook: null, failSave: false, modals: [], opened: [],
+    createElement: (tag: string) => new Element(tag) };
+  const output = await build({
+    entryPoints: [new URL("../src/main.ts", import.meta.url).pathname],
+    bundle: true, platform: "node", format: "cjs", write: false,
+    plugins: [{ name: "host-and-model", setup(builder) {
+      builder.onResolve({ filter: /^(obsidian|@huggingface\/transformers)$/ }, (args) => ({ path: args.path, namespace: "fake" }));
+      builder.onLoad({ filter: /.*/, namespace: "fake" }, (args) => ({ contents: args.path === "obsidian" ? `
+        const state = globalThis.state;
+        export class TAbstractFile { constructor(path) { this.path = path; } }
+        export class TFile extends TAbstractFile {}
+        state.TFile = TFile;
+        export const getLanguage = () => 'en';
+        export const normalizePath = path => path.normalize();
+        export class Notice { constructor(text) { state.notices.push(text); } }
+        export class Modal {
+          constructor(app) { this.app = app; this.contentEl = state.createElement('div'); this.modalEl = state.createElement('section'); }
+          setTitle(text) { this.title = text; }
+          open() { state.modals.push(this); this.onOpen(); }
+          close() { this.onClose?.(); }
+        }
+        export class PluginSettingTab { constructor() {} }
+        export class Setting {}
+        export class Plugin {
+          async loadData() { return state.saved; }
+          async saveData(data) {
+            if (state.failSave) throw new Error('disk full');
+            state.saves.push(JSON.parse(JSON.stringify(data)));
+          }
+          addCommand(command) { state.commands ??= new Map(); state.commands.set(command.id, command); }
+          removeCommand(id) { state.commands.delete(id); }
+          addSettingTab() {} addRibbonIcon() {} registerEvent() {}
+        }
+      ` : `
+        export const env = {};
+        export async function pipeline() {
+          return async (texts) => {
+            globalThis.state.texts.push(texts);
+            if (globalThis.state.modelHook) await globalThis.state.modelHook();
+            return { dims: [texts.length, 2], data: texts.flatMap(() => [1, 0]) };
+          };
+        }
+      ` }));
+    } }],
+  });
+  const module: any = { exports: {} };
+  vm.runInNewContext(output.outputFiles[0].text, { module, exports: module.exports,
+    require: createRequire(import.meta.url), state, AbortController,
+    window: {
+      setTimeout: (callback: () => void) => { const id = ++state.nextTimer; state.timers.set(id, callback); return id; },
+      clearTimeout: (id: number) => state.timers.delete(id),
+    },
+  });
+  const notes = new Map([["A.md", "# A\n\nOriginal"], ["B.md", "# B\n\nAnother"]]);
+  const files = new Map([...notes.keys()].map((path) => [path, new state.TFile(path)]));
+  const app = { vault: {
+    configDir: ".obsidian",
+    getMarkdownFiles: () => [...files.values()],
+    getFileByPath: (path: string) => files.get(path),
+    cachedRead: async (file: { path: string }) => notes.get(file.path),
+    on: (event: string, handler: (...args: any[]) => void) => { state.handlers.set(event, handler); return {}; },
+  }, workspace: { onLayoutReady: (callback: () => void) => callback(),
+    getLeaf: () => ({ openFile: async (file: unknown, options: unknown) => { state.opened.push({ file, options }); } }),
+  } };
+  const plugin = new module.exports.default();
+  plugin.app = app;
+  await plugin.onload();
+  const edit = (path: string, text: string) => {
+    notes.set(path, text);
+    if (!files.has(path)) files.set(path, new state.TFile(path));
+    state.handlers.get("modify")(files.get(path));
+  };
+  return { plugin, state, notes, files, edit };
+}
+
+test("plugin preserves old indexes, saves new preferences, and does no automatic model work by default", async () => {
+  const first = await fixture();
+  assert.equal(first.state.texts.length, 0);
+  await first.plugin.updateIndex(false);
+  const legacy = JSON.parse(JSON.stringify(first.plugin.index));
+  const restored = await fixture(legacy);
+  assert.equal(restored.plugin.index.chunks.length, 2);
+  assert.equal(restored.state.texts.length, 0);
+  restored.edit("A.md", "Changed");
+  assert.equal(restored.state.timers.size, 0);
+  restored.plugin.settings.language = "ru";
+  await restored.plugin.persist();
+  assert.equal(restored.state.saves.at(-1).settings.language, "ru");
+  assert.equal(restored.state.saves.at(-1).index.chunks.length, 2);
+});
+
+test("events debounce updates; deletions are removed and persisted without model inference", async () => {
+  const { plugin, state, files, edit } = await fixture();
+  await plugin.updateIndex(false);
+  state.texts.length = 0;
+  plugin.settings.autoUpdate = true;
+  edit("A.md", "First change");
+  edit("A.md", "Second change");
+  assert.equal(state.timers.size, 1);
+  const callback: any = [...state.timers.values()][0];
+  state.timers.clear();
+  callback();
+  while (plugin.busy) await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(state.texts.flat().length, 1);
+  assert.match(plugin.index.chunks[0].text, /Second change/);
+  const deleted = files.get("A.md");
+  files.delete("A.md");
+  state.handlers.get("delete")(deleted);
+  await plugin.persist();
+  assert.ok(plugin.index.chunks.every((chunk: any) => chunk.path !== "A.md"));
+  assert.ok(state.saves.at(-1).index.chunks.every((chunk: any) => chunk.path !== "A.md"));
+  assert.equal(state.texts.flat().length, 1);
+  plugin.onunload();
+  assert.equal(state.timers.size, 0);
+});
+
+test("privacy changes cancel running work and cannot reinsert excluded excerpts", async () => {
+  const { plugin, state, edit } = await fixture();
+  await plugin.updateIndex(false);
+  edit("A.md", "Changed during indexing");
+  state.modelHook = () => { plugin.setExcludedFolders(["A.md"]); };
+  await plugin.updateIndex(false);
+  await plugin.persist();
+  assert.ok(plugin.index.chunks.every((chunk: any) => chunk.path !== "A.md"));
+  assert.ok(state.saves.at(-1).index.chunks.every((chunk: any) => chunk.path !== "A.md"));
+});
+
+test("failed saves keep the previous index and do not enter an automatic retry loop", async () => {
+  const { plugin, state, edit } = await fixture();
+  await plugin.updateIndex(false);
+  const previous = JSON.stringify(plugin.index);
+  edit("A.md", "Changed");
+  state.failSave = true;
+  await plugin.updateIndex(false);
+  assert.equal(JSON.stringify(plugin.index), previous);
+  assert.equal(plugin.busy, false);
+  assert.equal(state.timers.size, 0);
+  assert.ok(state.notices.some((message: string) => message.includes("could not be updated")));
+});
+
+test("clear keeps preferences and cannot be undone by an in-flight model job", async () => {
+  const { plugin, state, edit } = await fixture();
+  await plugin.updateIndex(false);
+  plugin.settings.language = "ru";
+  edit("A.md", "Changed");
+  state.modelHook = async () => { await plugin.clearIndex(); };
+  await plugin.updateIndex(false);
+  assert.equal(plugin.index, null);
+  assert.equal(state.saves.at(-1).index, null);
+  assert.equal(state.saves.at(-1).settings.language, "ru");
+  assert.equal(plugin.dirty, false);
+});
+
+test("real search modal supports keyboard focus and opens the heading in the current file", async () => {
+  const { plugin, state, notes } = await fixture();
+  await plugin.updateIndex(false);
+  state.commands.get("search-notes").callback();
+  const modal = state.modals.at(-1);
+  const input = modal.contentEl.all().find((element: Element) => element.tag === "input");
+  const form = modal.contentEl.all().find((element: Element) => element.tag === "form");
+  input.value = "Original";
+  form.handlers.get("submit")({ preventDefault() {} });
+  await new Promise((resolve) => setImmediate(resolve));
+  const buttons = modal.contentEl.querySelectorAll();
+  assert.equal(buttons.length, 2);
+  assert.equal(buttons[0].children[0].text, "A");
+  modal.contentEl.handlers.get("keydown")({ key: "ArrowDown", preventDefault() {} });
+  assert.equal(modal.contentEl.doc.activeElement, buttons[0]);
+  modal.contentEl.handlers.get("keydown")({ key: "ArrowUp", preventDefault() {} });
+  assert.equal(modal.contentEl.doc.activeElement, input);
+  notes.set("A.md", "Preamble\n\n# A\n\nOriginal");
+  buttons[0].handlers.get("click")({});
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(state.opened[0].file.path, "A.md");
+  assert.equal(state.opened[0].options.eState.line, 2);
+});
+
+test("closing the search modal while inference runs does not repopulate its content", async () => {
+  const { plugin, state } = await fixture();
+  await plugin.updateIndex(false);
+  state.commands.get("search-notes").callback();
+  const modal = state.modals.at(-1);
+  const input = modal.contentEl.all().find((element: Element) => element.tag === "input");
+  const form = modal.contentEl.all().find((element: Element) => element.tag === "form");
+  let release!: () => void;
+  state.modelHook = () => new Promise<void>((resolve) => { release = resolve; });
+  input.value = "Original";
+  form.handlers.get("submit")({ preventDefault() {} });
+  await new Promise((resolve) => setImmediate(resolve));
+  modal.close(); release();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(modal.contentEl.children.length, 0);
+});

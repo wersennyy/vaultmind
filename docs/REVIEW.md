@@ -1,0 +1,161 @@
+# VaultMind review / Проверка VaultMind
+
+## 0.3.0 follow-up
+
+This section supersedes the older plugin runtime/test limitations below where
+explicitly stated. The older source-review findings remain relevant.
+
+- 28 JavaScript tests pass, including the actual plugin lifecycle/search-modal
+  code with a fake Obsidian host and fake local model. They cover incremental
+  updates, exclusions during active work, deletion, old-index migration,
+  failed writes, keyboard focus, current-heading navigation and closed modals.
+  This is a behavioral fixture, not a visual or live-app compatibility test.
+- Type checking and the production build pass; 15 Python tests pass on Python 3.11.
+- Real multilingual MiniLM inference was run with the standard WASM runtime and
+  synthetic Docker, study and travel notes. Exact `docker`, a Russian container
+  deployment query and a Russian exam-preparation query returned the expected
+  note first. This small smoke test is not a retrieval-quality benchmark.
+- The model test uses Node with installed copies of the same pinned runtime
+  files; production downloads those runtime files in Obsidian's WebView.
+- `pnpm audit` reports no known vulnerabilities in 108 dependency entries.
+- Automatic updates default off, inference uses one WASM thread, and cancelled
+  or failed work does not start an automatic retry loop.
+
+### Community scorecard findings
+
+The owner supplied the current 0.2.2 scorecard: six passed checks, one warning
+and two other findings. These are automated findings, not three confirmed
+vulnerabilities. Only a new Community scan can establish the 0.3.0 rating.
+
+| Finding | 0.3.0 action / explanation |
+| --- | --- |
+| Dynamic code execution | Bundle only the WASM execution provider instead of the unused WebGPU/JSEP provider. Select pinned standard `ort-wasm-simd-threaded.mjs/.wasm`, rather than the Asyncify factory. The generated `main.js` has no direct `eval()` or `new Function()`; the installed standard runtime factory also has neither. The build rejects regressions in the main bundle. This is a focused check, not a proof of all dependency behavior. |
+| `document.createElement` | VaultMind UI uses Obsidian helpers. Seven calls remain inside third-party ONNX/Transformers canvas and file-download helpers. They are not used to insert note HTML. Dependencies were not patched or disguised to hide this finding. |
+| Vault enumeration | Required to discover Markdown notes for indexing. Uses `getMarkdownFiles()` rather than arbitrary OS directories; file paths stay local. Exclusions prevent reading/inference for their content, but enumeration still sees their paths. |
+| Network requests / unrecognized WASM | Public model/runtime downloads are required at first use. Exact provider and runtime version are disclosed in code and docs. No note/query upload route is added. An unfamiliar-file disclosure is not a malware verdict. |
+| Malware / network scan unavailable | Service-side scan availability; no claim that these checks passed. |
+
+Version 0.3.0 prepares the concise bilingual catalog description in
+[OVERVIEW.md](OVERVIEW.md), preserving the graphite/lime assets and linking to
+the full guide. Publishing repository files does not establish that the catalog
+has saved this separate description or completed a new scan.
+
+Live Obsidian testing of this new release, Windows/Linux/mobile testing, and
+live network capture remain outstanding. No personal notes were used.
+
+## Earlier source review
+
+Scope: tracked Python CLI, Obsidian plugin source, generated bundle, dependency
+locks, release workflow, public documentation, and reachable Git history through
+commit `695eeff`. These fixes are included in plugin 0.3.0 and CLI 0.2.1.
+This is a source review and automated regression check, not a penetration-test
+certificate or a guarantee against every possible leak.
+
+## Findings and changes
+
+| Finding | Change |
+| --- | --- |
+| CLI could scan dependency/hidden folders or a symlinked Markdown file outside the vault | Prune hidden/dependency folders, skip symlinks, check resolved containment. This is not a defense against a concurrent local filesystem attacker replacing a file while it is being opened. |
+| New SQLite index could inherit permissive default file permissions | Create new databases with mode 0600 and new parent directories with mode 0700 on POSIX. Existing database permissions and Windows ACLs are unchanged. |
+| Zero/invalid JS chunk size could make splitting loop indefinitely | Require a positive integer; add regression tests. |
+| Damaged saved index/vector data was incompletely validated | Check relative note paths, duplicate IDs, vector dimensions and finite values. Recover from unreadable saved data. |
+| Search opened results through link parsing | Open an existing vault file directly; skip deleted or invalid result paths. |
+| Model loader relied on environment detection | Explicit WASM execution; local-model and filesystem loading disabled for the plugin. |
+| Old excerpts remain in saved indexes after note edits/deletions | Add a clear-index command and document snapshot/backup limitations. |
+| Comments in fenced code were interpreted as Markdown headings | Track backtick/tilde fences in both chunkers. |
+| CLI output parsed note text as Rich markup | Escape note titles, paths and snippets; reject invalid scan limits. |
+| Search could reuse an incompatible model index | Require model metadata to match before inference; reject corrupt stored vectors. |
+| Repository dependency alerts and private reports were disabled | Enabled GitHub dependency graph, Dependabot alerts, malware alerts and private vulnerability reporting. |
+
+## Network and data flow
+
+The application's note/query path is local: note text goes to an on-device
+embedding model; vectors are ranked locally; results are opened as vault files.
+No application analytics, hosted inference endpoint, query-upload route, or
+note-upload route was found in the reviewed source.
+
+Public files are downloaded from Hugging Face and, for the browser runtime,
+jsDelivr. Hugging Face may redirect downloads to its file-delivery hosts. These
+services receive request metadata such as IP addresses and the names of model
+files. Model downloads are not anonymous network activity. VaultMind does not
+put note text or search queries in these requests. Python disables Hugging Face
+telemetry and implicit account tokens; remote model code execution is disabled.
+The JS bundle selects browser header behavior rather than automatic Node token
+headers. The downloaded model and ONNX runtime remain trusted third-party inputs.
+
+The local index stores plaintext excerpts, embeddings and file paths. Obsidian
+Sync, other sync tools and backups can copy it if configured to include the
+plugin data directory. Clearing an index does not erase backups or model caches.
+
+## Checks performed
+
+- 15 Python unit/CLI tests passed in a separate Python 3.11 environment using
+  lightweight test dependencies. This did not install the full PyTorch stack.
+- 14 JS tests passed, including indexing/search with a fake local model.
+- TypeScript type checking and production build passed.
+- The real search modal code was rendered in a local browser fixture with mocked
+  Obsidian APIs and a fake model. Long titles, snippets and a 390px viewport
+  were checked: cards did not overflow horizontally and the result list scrolled.
+  This is a layout check, not a live Obsidian integration test.
+- npm audit: 108 lockfile dependency entries, no known vulnerability findings.
+- OSV batch query: 72 exported Python package/version entries, no advisory matches.
+  These checks are point-in-time database lookups, not proofs of safe packages.
+- Both pinned public model revisions resolved successfully on Hugging Face.
+- 17 reachable commits / 89 unique historical file versions checked for selected
+  token/private-key patterns, personal email addresses and user-home paths.
+  No matches were found. Commit author/committer emails use GitHub noreply.
+  Pattern scanning cannot find every possible secret or off-repository content.
+- GitHub Secret scanning showed zero open and zero closed alerts. Push protection
+  was enabled. GitHub feedback subscription was set to Issues, Pull requests and Releases.
+- Obsidian account is linked to GitHub; action-required email notifications were
+  enabled. Review of 0.2.2 was still Pending when inspected; asset attestations
+  passed and the dependency check reported no vulnerable packages.
+
+## Limits and follow-up
+
+No real user notes were used. No packet capture of the live desktop plugin was
+performed, and real model inference with these changes was not exercised. The
+full Python install, Windows/Linux/mobile behavior and browser cache persistence
+were not validated by these tests. A synthetic-vault live test is still needed
+before treating 0.2.3 as validated in Obsidian. The review does not certify
+third-party executable runtime files or all upstream dependency behavior.
+
+The local environment initially contained Python 3.9 despite the project's
+Python 3.11 requirement. Tests for the patched CLI were therefore run in an
+isolated temporary Python 3.11 environment; the user's existing environment
+was not replaced.
+
+## Русский
+
+Проверены исходники CLI и плагина, сборка, зависимости, выпуск и доступная история
+Git. Исправлены выход сканера через символьные ссылки, захват служебных папок,
+зависание при неверном размере фрагмента, неполная проверка индекса и векторов,
+неправильный разбор заголовков внутри кода и обработка текста заметок как разметки
+терминала. Добавлена очистка индекса. Точные изменения и ограничения — в таблице
+выше.
+
+В исходниках не найден маршрут отправки заметок или вопросов на сервер. Поиск
+выполняется локально. При этом скачивание файлов модели и ONNX использует сеть:
+провайдеры видят IP-адрес и сведения о скачиваемых файлах. Сторонние библиотеки,
+скачанные модель и исполняемые компоненты остаются частью доверенной цепочки.
+
+Индекс не зашифрован и содержит фрагменты заметок. Синхронизация и резервные копии
+могут его копировать; очистка индекса не удаляет такие копии. Удалённый текст
+может оставаться в старом индексе до его очистки или пересоздания.
+
+Успешно прошли 15 Python-тестов на Python 3.11, 14 JS-тестов, проверка типов и
+сборка. npm audit и OSV не нашли известных уязвимостей в проверенных версиях.
+Шаблоны секретов и личных данных в доступной истории Git не найдены; это не
+доказательство отсутствия всех возможных секретов.
+
+В GitHub включены приватные обращения об уязвимостях и оповещения о зависимостях.
+Уведомления Obsidian о необходимых действиях включены. Подписка на Issues,
+Pull requests и Releases включена с согласия владельца.
+
+Проверка 0.2.2 в Obsidian ещё выполнялась: подтверждения файлов прошли, известных
+уязвимых зависимостей не найдено. Итоговый вердикт пока отсутствовал. Правки 0.2.3
+на момент отчёта подготовлены локально и ещё не опубликованы.
+
+Полная установка Python с PyTorch, реальное выполнение модели в Obsidian,
+перехват сетевого трафика и проверка на всех ОС не проводились. Положительные
+результаты этих тестов не означают, что безопасность можно гарантировать.

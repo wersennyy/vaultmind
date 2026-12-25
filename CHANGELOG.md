@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.3.0 (plugin) / 0.2.1 (Python CLI)
+
+- Reuse unchanged embeddings and optionally update changed notes after a two-second pause.
+- Add validated folder exclusions, index status, and English/Russian preferences.
+- Combine semantic ranking with exact-keyword evidence.
+- Navigate search results with arrow keys and open their current source heading.
+- Add cancellable indexing stages and preserve the previous index after failures.
+- Migrate valid legacy indexes without changing note files.
+- Bundle only the WASM execution provider and select the standard non-Asyncify runtime.
+- Remove generated JavaScript execution from the main bundle; document third-party canvas helpers and vault enumeration.
+
+- Redesign the search modal with auto-height cards, bounded previews and a scrollable results list.
+- Show the best passage per note and simplify Markdown snippets without rendering HTML.
+
+- Validate chunk size, saved index paths and embedding values.
+- Recover from unreadable saved indexes and open results only as existing notes.
+- Add a command to clear the saved plugin index.
+- Explicitly select browser WASM inference and disable model filesystem probing.
+- Ignore code-fence comments when splitting notes by headings.
+- Exclude hidden/dependency folders and symbolic links from Python scans.
+- Create new SQLite indexes with owner-only permissions on POSIX systems.
+- Reject incompatible model indexes and skip corrupted saved vectors in Python search.
+- Treat note text as text rather than Rich markup in CLI output.
+- Replace the redundant catalog installation card with a quick-start card.
+- Document privacy limitations and security reporting.
+
 ## 0.2.2
 
 - Add a root pnpm workspace and production build command so the Community

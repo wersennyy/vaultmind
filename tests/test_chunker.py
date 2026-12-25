@@ -43,6 +43,13 @@ class ChunkerTests(unittest.TestCase):
 
         self.assertEqual([note["title"] for note in notes], ["note"])
 
+    def test_code_fence_comments_are_not_headings(self):
+        note = {"title": "Code", "path": "Code.md", "content":
+                "# Real\r\n\r\nExample:\r\n\r\n```bash\r\n# comment\r\necho hi\r\n```\r\n\r\n## Next\r\n\r\nText"}
+        chunks = chunk_note(note)
+        self.assertEqual([chunk["section"] for chunk in chunks], ["Real", "Real > Next"])
+        self.assertIn("# comment", chunks[0]["text"])
+
     def test_empty_note_produces_no_chunks(self):
         self.assertEqual(chunk_note({"title": "Empty", "path": "empty.md", "content": ""}), [])
 

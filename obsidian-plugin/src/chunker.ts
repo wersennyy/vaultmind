@@ -7,11 +7,14 @@ export interface NoteChunk {
   section: string;
   text: string;
   embedding?: number[];
+  /** Zero-based source heading line; old indexes may not contain this field. */
+  line?: number;
 }
 
 interface Section {
   path: string[];
   content: string;
+  line: number;
 }
 
 function splitLongParagraph(paragraph: string, maxSize: number): string[] {
@@ -30,16 +33,37 @@ function splitLongParagraph(paragraph: string, maxSize: number): string[] {
 }
 
 function getSections(markdown: string): Section[] {
-  const headingPattern = /^#{1,6}\s+(.+)$/gm;
-  const headings = [...markdown.matchAll(headingPattern)];
+  const headings: RegExpExecArray[] = [];
+  let fenceChar: string | undefined;
+  let fenceSize = 0;
+  let offset = 0;
+  for (const rawLine of markdown.match(/[^\n]*\n|[^\n]+$/g) ?? []) {
+    const line = rawLine.replace(/\r?\n$/, "");
+    const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fenceChar !== undefined) {
+      if (fence && fence[1][0] === fenceChar && fence[1].length >= fenceSize && !fence[2].trim()) {
+        fenceChar = undefined;
+      }
+    } else if (fence) {
+      fenceChar = fence[1][0];
+      fenceSize = fence[1].length;
+    } else {
+      const heading = /^#{1,6}[ \t]+(.+?)[ \t]*\r?$/.exec(line);
+      if (heading) {
+        heading.index = offset;
+        headings.push(heading);
+      }
+    }
+    offset += rawLine.length;
+  }
   if (headings.length === 0) {
-    return [{ path: ["Основное"], content: markdown.trim() }];
+    return [{ path: ["Основное"], content: markdown.trim(), line: 0 }];
   }
 
   const sections: Section[] = [];
   const firstHeadingIndex = headings[0].index ?? 0;
   const preamble = markdown.slice(0, firstHeadingIndex).trim();
-  if (preamble) sections.push({ path: ["Введение"], content: preamble });
+  if (preamble) sections.push({ path: ["Введение"], content: preamble, line: 0 });
 
   const headingStack: Array<{ level: number; title: string }> = [];
   headings.forEach((heading, index) => {
@@ -57,6 +81,7 @@ function getSections(markdown: string): Section[] {
     sections.push({
       path: headingStack.map((item) => item.title),
       content: markdown.slice(bodyStart, nextStart).trim(),
+      line: markdown.slice(0, start).split("\n").length - 1,
     });
   });
 
@@ -68,6 +93,9 @@ export function chunkMarkdown(
   markdown: string,
   maxChunkSize = MAX_CHUNK_SIZE,
 ): NoteChunk[] {
+  if (!Number.isInteger(maxChunkSize) || maxChunkSize < 1) {
+    throw new Error("Размер фрагмента должен быть целым числом больше нуля.");
+  }
   const title = path.split("/").at(-1)?.replace(/\.md$/i, "") ?? path;
   const chunks: NoteChunk[] = [];
 
@@ -92,6 +120,7 @@ export function chunkMarkdown(
           path,
           title,
           section: sectionTitle,
+          line: section.line,
           text: `[${title} > ${sectionTitle}]\n${current}`,
         });
         current = piece;
@@ -106,6 +135,7 @@ export function chunkMarkdown(
         path,
         title,
         section: sectionTitle,
+        line: section.line,
         text: `[${title} > ${sectionTitle}]\n${current}`,
       });
     }

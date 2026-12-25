@@ -28,3 +28,20 @@ test("rejects invalid result limits", () => {
   assert.throws(() => rankChunks([], [1], 0), /целым числом больше нуля/);
   assert.throws(() => rankChunks([], [1], 1.5), /целым числом больше нуля/);
 });
+
+test("rejects invalid query vectors and skips corrupted saved vectors", () => {
+  assert.throws(() => rankChunks([], []), /конечные числа/);
+  assert.throws(() => rankChunks([], [NaN]), /конечные числа/);
+  const results = rankChunks([chunk("bad", [Infinity, 0]), chunk("good", [1, 0])], [1, 0]);
+  assert.deepEqual(results.map((result) => result.id), ["good"]);
+});
+
+test("hybrid ranking helps exact technical titles while preserving semantic matches", () => {
+  const exact = { ...chunk("Docker", [0.85, 0.53]), text: "Container recipes" };
+  const related = { ...chunk("Containers", [0.95, 0.31]), text: "Deployment guide" };
+  const unrelated = { ...chunk("Holiday", [0.1, 0.99]), text: "Travel notes" };
+  assert.equal(rankChunks([related, exact, unrelated], [1, 0], 3, "docker")[0].title, "Docker");
+  assert.equal(rankChunks([related, exact, unrelated], [1, 0], 3, "как разворачивать приложения")[0].title, "Containers");
+  assert.equal(rankChunks([exact, related], [1, 0], 2, "docker docker")[0].score,
+    rankChunks([exact, related], [1, 0], 2, "docker")[0].score);
+});

@@ -1,199 +1,370 @@
-import { App, Modal, Notice, Plugin } from "obsidian";
-import {
-  buildIndex,
-  MODEL_ID,
-  MODEL_REVISION,
-  SearchResult,
-  searchIndex,
-  StoredIndex,
-} from "./indexer";
+import { getLanguage, Modal, normalizePath, Notice, Plugin, PluginSettingTab, Setting, TFile } from "obsidian";
+import type { TAbstractFile } from "obsidian";
+import { isNotePath, isStoredIndex } from "./validation";
+import { distinctNotes, resultPreview } from "./presentation";
+import { buildIndex, MODEL_ID, MODEL_REVISION, searchIndex } from "./indexer";
+import type { SearchResult, StoredIndex } from "./indexer";
+import { chunkMarkdown } from "./chunker";
+import { DEFAULT_SETTINGS, isExcluded, parseExcludedFolders, readSettings } from "./settings";
+import type { VaultMindSettings } from "./settings";
+import { resolveLanguage, translate } from "./i18n";
+import type { Message } from "./i18n";
 
 class SearchModal extends Modal {
-  private readonly getIndex: () => StoredIndex | null;
-
-  constructor(app: App, getIndex: () => StoredIndex | null) {
-    super(app);
-    this.getIndex = getIndex;
-  }
+  private closed = false;
+  constructor(private readonly plugin: VaultMindPlugin) { super(plugin.app); }
 
   onOpen(): void {
+    this.closed = false;
+    const t = (key: Message) => this.plugin.t(key);
     this.contentEl.empty();
-    this.contentEl.createEl("h2", { text: "Поиск по заметкам" });
-
-    const form = this.contentEl.createEl("form");
-    const input = form.createEl("input", {
-      type: "search",
-      placeholder: "Например: как изменить горячие клавиши",
-    });
-    input.setAttribute("aria-label", "Запрос для поиска по заметкам");
+    this.modalEl.addClass("vaultmind-search-modal");
+    this.setTitle("VaultMind");
+    const form = this.contentEl.createEl("form", { cls: "vaultmind-search-form" });
+    const input = form.createEl("input", { type: "search", placeholder: t("placeholder") });
+    input.setAttribute("aria-label", t("search"));
     input.addClass("vaultmind-search-input");
-    const submit = form.createEl("button", { text: "Найти" });
+    const submit = form.createEl("button", { text: t("find"), cls: "vaultmind-search-submit" });
     submit.type = "submit";
-
     const resultsEl = this.contentEl.createDiv({ cls: "vaultmind-results" });
+    resultsEl.setAttribute("aria-live", "polite");
+    resultsEl.createEl("p", {
+      cls: "vaultmind-search-message", text: t(this.plugin.index ? "welcome" : "noIndex"),
+    });
+    if (!this.plugin.index) {
+      resultsEl.createEl("p", { cls: "vaultmind-search-message", text: t("modelConsent") });
+      const indexButton = resultsEl.createEl("button", { text: t("index") });
+      indexButton.addEventListener("click", () => { this.close(); void this.plugin.updateIndex(true); });
+    } else if (this.plugin.dirty) {
+      resultsEl.createEl("p", { cls: "vaultmind-search-message", text: t("stale") });
+    }
     form.addEventListener("submit", (event) => {
       event.preventDefault();
-      void this.runSearch(input.value, submit, resultsEl);
+      const query = input.value.trim();
+      if (!query || submit.disabled) return;
+      const index = this.plugin.index;
+      if (!index) { new Notice(t("noIndex")); return; }
+      if (!index.chunks.length) {
+        resultsEl.empty();
+        resultsEl.createEl("p", { text: t("noResults"), cls: "vaultmind-search-message" });
+        return;
+      }
+      submit.disabled = true;
+      submit.setText(t("searching"));
+      resultsEl.empty();
+      resultsEl.setAttribute("aria-busy", "true");
+      resultsEl.createEl("p", { text: t("searching"), cls: "vaultmind-search-message" });
+      void searchIndex(index, query, index.chunks.length).then((results) => {
+        if (this.closed) return;
+        resultsEl.empty();
+        if (index !== this.plugin.index) {
+          resultsEl.createEl("p", { text: t("stale"), cls: "vaultmind-search-message" });
+          return;
+        }
+        const available = distinctNotes(results.filter((result) => this.plugin.isEligible(result.path)
+          && this.app.vault.getFileByPath(result.path) !== null));
+        if (!available.length) {
+          resultsEl.createEl("p", { text: t("noResults"), cls: "vaultmind-search-message" });
+          return;
+        }
+        resultsEl.createDiv({ cls: "vaultmind-results-summary", text: `${t("notes")}: ${available.length}` });
+        for (const result of available) {
+          const button = resultsEl.createEl("button", {
+            cls: "vaultmind-result", attr: { type: "button", "aria-label": `${t("open")}: ${result.title}` },
+          });
+          button.createEl("span", { cls: "vaultmind-result-title", text: result.title });
+          if (result.section && result.section !== "Основное") {
+            button.createEl("span", { cls: "vaultmind-result-section", text: result.section });
+          }
+          button.createEl("span", { cls: "vaultmind-result-preview", text: resultPreview(result.text) });
+          button.addEventListener("click", () => { void this.openResult(result); });
+        }
+      }).catch(() => {
+        if (this.closed) return;
+        resultsEl.empty();
+        resultsEl.createEl("p", { text: t("searchFailed"), cls: "vaultmind-search-message" });
+      }).finally(() => {
+        if (this.closed) return;
+        resultsEl.setAttribute("aria-busy", "false");
+        submit.disabled = false;
+        submit.setText(t("find"));
+      });
+    });
+    this.contentEl.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      const buttons = Array.from(resultsEl.querySelectorAll<HTMLButtonElement>("button.vaultmind-result"));
+      if (!buttons.length) return;
+      event.preventDefault();
+      const position = buttons.findIndex((button) => button === this.contentEl.doc.activeElement);
+      if (position === 0 && event.key === "ArrowUp") { input.focus(); return; }
+      const next = position < 0 ? (event.key === "ArrowDown" ? 0 : buttons.length - 1)
+        : Math.min(buttons.length - 1, position + (event.key === "ArrowDown" ? 1 : -1));
+      buttons[next].focus();
     });
     input.focus();
   }
 
-  private async runSearch(
-    rawQuery: string,
-    submit: HTMLButtonElement,
-    resultsEl: HTMLDivElement,
-  ): Promise<void> {
-    const query = rawQuery.trim();
-    if (!query) return;
-
-    const index = this.getIndex();
-    if (!index?.chunks.length) {
-      new Notice("Сначала запусти команду «VaultMind: Индексировать заметки».");
-      return;
-    }
-
-    submit.disabled = true;
-    resultsEl.empty();
-    resultsEl.createEl("p", { text: "Ищу подходящие заметки…" });
-
+  private async openResult(result: SearchResult): Promise<void> {
+    const file = this.plugin.isEligible(result.path) ? this.app.vault.getFileByPath(result.path) : null;
+    if (!file) { new Notice(this.plugin.t("missing")); return; }
     try {
-      const results = await searchIndex(index, query, 5);
-      this.renderResults(resultsEl, results);
-    } catch (error) {
-      resultsEl.empty();
-      resultsEl.createEl("p", {
-        text: `Поиск не выполнился: ${errorMessage(error)}`,
+      // Resolve the heading in the current file instead of trusting an old line number.
+      const current = chunkMarkdown(file.path, await this.app.vault.cachedRead(file));
+      const match = current.find((chunk) => chunk.text === result.text)
+        ?? current.find((chunk) => chunk.section === result.section);
+      if (!this.plugin.isEligible(file.path)) return;
+      await this.app.workspace.getLeaf(false).openFile(file, {
+        active: true, eState: { line: match?.line ?? 0 },
       });
-    } finally {
-      submit.disabled = false;
-    }
+      this.close();
+    } catch { new Notice(this.plugin.t("openFailed")); }
   }
 
-  private renderResults(container: HTMLDivElement, results: SearchResult[]): void {
-    container.empty();
-    if (results.length === 0) {
-      container.createEl("p", { text: "Подходящих фрагментов не найдено." });
-      return;
-    }
+  onClose(): void { this.closed = true; this.contentEl.empty(); }
+}
 
-    for (const result of results) {
-      const button = container.createEl("button", {
-        cls: "vaultmind-result",
-        attr: { type: "button" },
-      });
-      button.createEl("strong", { text: `${result.title} → ${result.section}` });
-      button.createEl("span", {
-        text: result.text.replace(/\s+/g, " ").slice(0, 220),
-      });
-      button.addEventListener("click", () => {
-        void this.app.workspace.openLinkText(result.path, "", true);
-        this.close();
-      });
-    }
+class IndexModal extends Modal {
+  private message!: HTMLParagraphElement;
+  constructor(private readonly plugin: VaultMindPlugin, private readonly controller: AbortController) { super(plugin.app); }
+  onOpen(): void {
+    this.setTitle(this.plugin.t("busy"));
+    this.message = this.contentEl.createEl("p", { text: this.plugin.t("reading"), attr: { "aria-live": "polite" } });
+    this.contentEl.createEl("p", { text: this.plugin.t("modelConsent"), cls: "vaultmind-search-message" });
+    const cancel = this.contentEl.createEl("button", { text: this.plugin.t("cancel") });
+    cancel.addEventListener("click", () => this.close());
   }
+  update(message: string): void { if (this.message) this.message.setText(message); }
+  onClose(): void { this.controller.abort(); this.contentEl.empty(); }
+}
 
-  onClose(): void {
-    this.contentEl.empty();
+class ClearModal extends Modal {
+  constructor(private readonly plugin: VaultMindPlugin) { super(plugin.app); }
+  onOpen(): void {
+    this.setTitle(this.plugin.t("clearQuestion"));
+    this.contentEl.createEl("p", { text: this.plugin.t("clearHint") });
+    new Setting(this.contentEl)
+      .addButton((button) => button.setButtonText(this.plugin.t("cancel")).onClick(() => this.close()))
+      .addButton((button) => button.setButtonText(this.plugin.t("clearConfirm")).setWarning().onClick(() => {
+        this.close(); void this.plugin.clearIndex();
+      }));
   }
 }
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function isStoredIndex(value: unknown): value is StoredIndex {
-  if (!value || typeof value !== "object") return false;
-  const index = value as Partial<StoredIndex>;
-  return (
-    index.schema === 1 &&
-    typeof index.modelId === "string" &&
-    typeof index.modelRevision === "string" &&
-    typeof index.updatedAt === "string" &&
-    Array.isArray(index.chunks) &&
-    index.chunks.every(
-      (chunk) =>
-        !!chunk &&
-        typeof chunk.id === "string" &&
-        typeof chunk.path === "string" &&
-        typeof chunk.title === "string" &&
-        typeof chunk.section === "string" &&
-        typeof chunk.text === "string" &&
-        Array.isArray(chunk.embedding) &&
-        chunk.embedding.every(Number.isFinite),
-    )
-  );
-}
-
-function russianCount(value: number, one: string, few: string, many: string): string {
-  const lastTwo = value % 100;
-  if (lastTwo >= 11 && lastTwo <= 14) return `${value} ${many}`;
-  switch (value % 10) {
-    case 1:
-      return `${value} ${one}`;
-    case 2:
-    case 3:
-    case 4:
-      return `${value} ${few}`;
-    default:
-      return `${value} ${many}`;
+class VaultMindSettingsTab extends PluginSettingTab {
+  constructor(private readonly plugin: VaultMindPlugin) { super(plugin.app, plugin); }
+  display(): void {
+    const t = (key: Message) => this.plugin.t(key);
+    this.containerEl.empty();
+    const settings = this.plugin.settings;
+    new Setting(this.containerEl).setName(t("language")).setDesc(t("languageHint"))
+      .addDropdown((dropdown) => dropdown.addOptions({ auto: t("automatic"), en: "English", ru: "Русский" })
+        .setValue(settings.language).onChange((value) => {
+          this.plugin.settings.language = value === "ru" || value === "en" ? value : "auto";
+          this.plugin.refreshCommands();
+          void this.plugin.persist().catch(() => new Notice(t("saveFailed")));
+          this.display();
+        }));
+    new Setting(this.containerEl).setName(t("autoUpdate")).setDesc(t("autoHint"))
+      .addToggle((toggle) => toggle.setValue(settings.autoUpdate).onChange((value) => {
+        this.plugin.settings.autoUpdate = value;
+        void this.plugin.persist().catch(() => new Notice(t("saveFailed")));
+        this.plugin.configureAutoUpdate();
+      }));
+    let folders = settings.excludedFolders.join("\n");
+    new Setting(this.containerEl).setName(t("excluded")).setDesc(t("excludedHint"))
+      .addTextArea((input) => input.setValue(folders).setPlaceholder("Archive\nPrivate")
+        .onChange((value) => { folders = value; }))
+      .addButton((button) => button.setButtonText(t("apply")).onClick(() => {
+        let parsed: string[];
+        try { parsed = parseExcludedFolders(folders).map((folder) => normalizePath(folder)); }
+        catch { new Notice(t("invalidFolders")); return; }
+        this.plugin.setExcludedFolders(parsed);
+        void this.plugin.persist().then(() => new Notice(t("foldersSaved")))
+          .catch(() => new Notice(t("saveFailed")));
+        this.display();
+      }));
+    new Setting(this.containerEl).setName(t("status")).setDesc(this.plugin.status())
+      .addButton((button) => button.setButtonText(t("index")).setDisabled(this.plugin.busy)
+        .onClick(() => { void this.plugin.updateIndex(true).then(() => this.display()); }));
+    new Setting(this.containerEl).setName(t("clear")).setDesc(t("clearHint"))
+      .addButton((button) => button.setButtonText(t("clear")).onClick(() => new ClearModal(this.plugin).open()));
+    this.containerEl.createEl("p", { cls: "vaultmind-search-message", text: t("privacy") });
   }
 }
 
 export default class VaultMindPlugin extends Plugin {
-  private index: StoredIndex | null = null;
-  private indexing = false;
-
+  index: StoredIndex | null = null;
+  settings: VaultMindSettings = { ...DEFAULT_SETTINGS, excludedFolders: [] };
+  dirty = false;
+  private controller: AbortController | null = null;
+  private timer: number | undefined;
+  private changes = new Set<string>();
+  private fullRefresh = false;
+  private saveTail: Promise<void> = Promise.resolve();
+  private unloaded = false;
+  private generation = 0;
+  private commandsReady = false;
+  get busy(): boolean { return this.controller !== null; }
+  t(key: Message): string {
+    const appLanguage = typeof getLanguage === "function" ? getLanguage() : "en";
+    return translate(resolveLanguage(this.settings.language, appLanguage), key);
+  }
+  isEligible(path: string): boolean {
+    return isNotePath(path) && !path.startsWith(`${this.app.vault.configDir}/`)
+      && !isExcluded(path, this.settings.excludedFolders);
+  }
+  status(): string {
+    if (this.busy) return this.t("busy");
+    if (!this.index) return this.t("notReady");
+    const notes = new Set(this.index.chunks.map((chunk) => chunk.path)).size;
+    const date = new Date(this.index.updatedAt);
+    return `${this.t("notes")}: ${notes} · ${this.t("passages")}: ${this.index.chunks.length}\n`
+      + `${this.t("updated")}: ${Number.isFinite(date.getTime()) ? date.toLocaleString() : this.t("never")}`
+      + (this.dirty ? `\n${this.t("stale")}` : "");
+  }
   async onload(): Promise<void> {
-    const saved: unknown = await this.loadData();
-    if (
-      isStoredIndex(saved) &&
-      saved.modelId === MODEL_ID &&
-      saved.modelRevision === MODEL_REVISION
-    ) {
-      this.index = saved;
+    let saved: unknown;
+    try { saved = await this.loadData(); }
+    catch { new Notice(this.t("saveFailed")); }
+    const envelope = saved && typeof saved === "object" ? saved as Record<string, unknown> : {};
+    this.settings = readSettings(envelope.settings);
+    const candidate = "index" in envelope ? envelope.index : saved;
+    if (isStoredIndex(candidate) && candidate.modelId === MODEL_ID && candidate.modelRevision === MODEL_REVISION) {
+      this.index = { ...candidate, chunks: candidate.chunks.filter((chunk) => this.isEligible(chunk.path)) };
     }
-
-    this.addCommand({
-      id: "search-notes",
-      name: "Поиск по заметкам",
-      callback: () => new SearchModal(this.app, () => this.index).open(),
-    });
-    this.addCommand({
-      id: "index-notes",
-      name: "Индексировать заметки",
-      callback: () => void this.rebuildIndex(),
-    });
-    this.addRibbonIcon("search", "Поиск VaultMind", () => {
-      new SearchModal(this.app, () => this.index).open();
+    this.refreshCommands();
+    this.addSettingTab(new VaultMindSettingsTab(this));
+    this.addRibbonIcon("search", "VaultMind", () => new SearchModal(this).open());
+    this.app.workspace.onLayoutReady(() => {
+      if (this.unloaded) return;
+      this.registerEvent(this.app.vault.on("modify", (file) => this.noteChanged(file)));
+      this.registerEvent(this.app.vault.on("create", (file) => this.noteChanged(file)));
+      this.registerEvent(this.app.vault.on("delete", (file) => this.noteChanged(file, file.path, true)));
+      this.registerEvent(this.app.vault.on("rename", (file, oldPath) => this.noteChanged(file, oldPath, true)));
+      // Reconcile edits made while the plugin was disabled, but never load a model before first indexing.
+      this.fullRefresh = this.index !== null;
+      this.dirty = this.index !== null;
+      this.configureAutoUpdate();
     });
   }
-
-  private async rebuildIndex(): Promise<void> {
-    if (this.indexing) {
-      new Notice("VaultMind уже индексирует заметки.");
-      return;
+  refreshCommands(): void {
+    if (this.commandsReady) for (const id of ["search-notes", "index-notes", "clear-index"]) this.removeCommand(id);
+    this.addCommand({ id: "search-notes", name: this.t("search"), callback: () => new SearchModal(this).open() });
+    this.addCommand({ id: "index-notes", name: this.t("index"), callback: () => void this.updateIndex(true) });
+    this.addCommand({ id: "clear-index", name: this.t("clear"), callback: () => new ClearModal(this).open() });
+    this.commandsReady = true;
+  }
+  persist(): Promise<void> {
+    const operation = this.saveTail.catch(() => undefined).then(() => this.saveData({
+      settings: this.settings, index: this.index,
+    }));
+    this.saveTail = operation;
+    return operation;
+  }
+  private noteChanged(file: TAbstractFile, oldPath?: string, removeOld = false): void {
+    if (!(file instanceof TFile) && !removeOld) return;
+    const path = oldPath ?? file.path;
+    const affects = this.isEligible(file.path) || (this.index?.chunks.some((chunk) =>
+      chunk.path === path || chunk.path.startsWith(`${path}/`)) ?? false);
+    if (!affects) return;
+    this.generation++;
+    this.changes.add(file.path);
+    if (oldPath) this.changes.add(oldPath);
+    if (!(file instanceof TFile)) this.fullRefresh = true;
+    if (this.index && removeOld) {
+      this.index = { ...this.index, chunks: this.index.chunks.filter((chunk) =>
+        chunk.path !== path && !chunk.path.startsWith(`${path}/`)) };
+      void this.persist().catch(() => new Notice(this.t("saveFailed")));
     }
-    this.indexing = true;
-    const notice = new Notice(
-      "VaultMind: индексирую заметки. При первом запуске скачается локальная модель.",
-      0,
-    );
+    this.dirty = true;
+    this.configureAutoUpdate();
+  }
+  configureAutoUpdate(): void {
+    if (this.timer !== undefined) window.clearTimeout(this.timer);
+    this.timer = undefined;
+    if (!this.unloaded && this.settings.autoUpdate && this.index && this.dirty && !this.busy) {
+      this.timer = window.setTimeout(() => { this.timer = undefined; void this.updateIndex(false); }, 2000);
+    }
+  }
+  setExcludedFolders(folders: string[]): void {
+    this.controller?.abort();
+    this.generation++;
+    this.settings.excludedFolders = folders;
+    if (this.index) this.index = { ...this.index, chunks: this.index.chunks.filter((chunk) => this.isEligible(chunk.path)) };
+    this.fullRefresh = true;
+    this.dirty = true;
+    this.configureAutoUpdate();
+  }
+  async clearIndex(): Promise<void> {
+    this.controller?.abort();
+    this.generation++;
+    this.index = null;
+    this.changes.clear();
+    this.fullRefresh = false;
+    this.dirty = false;
+    this.configureAutoUpdate();
+    try { await this.persist(); new Notice(this.t("cleared")); }
+    catch { new Notice(this.t("saveFailed")); }
+  }
+  async updateIndex(manual: boolean): Promise<void> {
+    if (this.busy || this.unloaded) return;
+    const controller = new AbortController();
+    this.controller = controller;
+    if (this.timer !== undefined) window.clearTimeout(this.timer);
+    this.timer = undefined;
+    const modal = manual ? new IndexModal(this, controller) : null;
+    modal?.open();
+    const generation = this.generation;
+    const paths = new Set(this.changes);
+    const full = manual || this.fullRefresh;
+    this.changes.clear();
+    let succeeded = false;
     try {
-      const nextIndex = await buildIndex(this.app, (done, total) => {
-        notice.setMessage(`VaultMind: индексирую фрагменты ${done} из ${total}…`);
+      const next = await buildIndex(this.app, (done, total) => {
+        modal?.update(`${this.t("embedding")}: ${done} / ${total}`);
+      }, {
+        previous: this.index, changedPaths: full ? undefined : paths,
+        excludedFolders: [...this.settings.excludedFolders], signal: controller.signal,
+        onStage: (stage) => modal?.update(this.t(stage)),
       });
-      await this.saveData(nextIndex);
-      this.index = nextIndex;
-      const noteCount = new Set(nextIndex.chunks.map((chunk) => chunk.path)).size;
-      new Notice(
-        `VaultMind: готово — ${russianCount(noteCount, "заметка", "заметки", "заметок")}, ${russianCount(nextIndex.chunks.length, "фрагмент", "фрагмента", "фрагментов")}.`,
-      );
-    } catch (error) {
-      console.error("VaultMind index failed", error);
-      new Notice(`VaultMind: не удалось создать индекс: ${errorMessage(error)}`, 8000);
+      if (controller.signal.aborted || this.unloaded) return;
+      // Never publish a snapshot made while files were edited or privacy preferences changed.
+      if (generation !== this.generation) {
+        paths.forEach((path) => this.changes.add(path));
+        this.fullRefresh ||= full;
+        this.dirty = true;
+        if (manual) new Notice(this.t("stale"));
+        return;
+      }
+      const previous = this.index;
+      this.index = next;
+      try { await this.persist(); }
+      catch (error) {
+        if (this.index === next) this.index = previous;
+        throw error;
+      }
+      succeeded = true;
+      if (generation === this.generation) { this.fullRefresh = false; this.dirty = false; }
+      if (manual) new Notice(`${this.t("ready")}. ${this.t("notes")}: ${new Set(next.chunks.map((chunk) => chunk.path)).size}.`);
+    } catch {
+      // Clearing during an update must also keep the cleared dirty/pending state.
+      if (!(controller.signal.aborted && generation !== this.generation && this.index === null)) {
+        paths.forEach((path) => this.changes.add(path));
+        this.fullRefresh ||= full;
+        this.dirty = this.index !== null || paths.size > 0;
+      }
+      if (!this.unloaded) new Notice(this.t(controller.signal.aborted ? "cancelled" : "indexFailed"), 8000);
     } finally {
-      notice.hide();
-      this.indexing = false;
+      const aborted = controller.signal.aborted;
+      this.controller = null;
+      modal?.close();
+      // Failed downloads and explicit cancellation do not cause a retry loop.
+      if (!aborted && (succeeded || generation !== this.generation)) this.configureAutoUpdate();
     }
+  }
+  onunload(): void {
+    this.unloaded = true;
+    this.controller?.abort();
+    if (this.timer !== undefined) window.clearTimeout(this.timer);
   }
 }

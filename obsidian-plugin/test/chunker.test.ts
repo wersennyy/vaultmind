@@ -13,6 +13,8 @@ test("keeps nested heading context in indexed chunks", () => {
     "Учёба > Информатика",
   ]);
   assert.match(chunks[1].text, /План > Учёба > Информатика/);
+  assert.equal(chunks[0].line, 0);
+  assert.equal(chunks[1].line, 4);
 });
 
 test("splits long paragraphs and returns no chunks for empty notes", () => {
@@ -20,4 +22,16 @@ test("splits long paragraphs and returns no chunks for empty notes", () => {
 
   assert.ok(chunks.length > 1);
   assert.equal(chunkMarkdown("empty.md", "").length, 0);
+});
+
+test("rejects sizes that could make paragraph splitting loop forever", () => {
+  for (const size of [0, -1, 1.5, NaN, Infinity]) {
+    assert.throws(() => chunkMarkdown("note.md", "Some note text", size), /целым числом/);
+  }
+});
+
+test("keeps code-fence headings inside their original section", () => {
+  const chunks = chunkMarkdown("Example.md", "# Real\r\n\r\nExample:\r\n\r\n```bash\r\n# a comment\r\necho hi\r\n```\r\n\r\n## Next\r\n\r\nText");
+  assert.deepEqual(chunks.map((chunk) => chunk.section), ["Real", "Real > Next"]);
+  assert.match(chunks[0].text, /# a comment/);
 });

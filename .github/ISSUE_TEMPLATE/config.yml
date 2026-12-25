@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Private security report / Приватное сообщение об уязвимости
+    url: https://github.com/wersennyy/vaultmind/security/advisories/new
+    about: Do not include private notes or credentials in public issues. Не публикуйте личные заметки или токены.

@@ -21,6 +21,11 @@ Tests do not download the embedding model. When changing search behavior, descri
 how you checked it in Obsidian. Keep changes focused and update the documentation
 when user-visible behavior changes. Contributions are licensed under MIT.
 
+For an opt-in real-model check, run `pnpm --dir obsidian-plugin smoke:model`.
+It downloads public model files, uses only synthetic notes, and tests the standard
+WASM runtime under Node. It is not a live Obsidian UI or mobile compatibility test.
+Release notes belong in `docs/RELEASE-<version>.md` before tagging that version.
+
 ## Русский
 
 Сообщения об ошибках и небольшие улучшения приветствуются. Создайте issue:
@@ -33,3 +38,7 @@ when user-visible behavior changes. Contributions are licensed under MIT.
 Тесты не скачивают модель. Если изменили поиск, опишите проверку в Obsidian.
 Обновляйте документацию при изменении поведения для пользователя. Вклад в проект
 распространяется по лицензии MIT.
+
+Реальную модель можно проверить командой `pnpm --dir obsidian-plugin smoke:model`.
+Она скачивает общедоступную модель и использует только вымышленные заметки.
+Это проверка WASM под Node, а не интерфейса Obsidian и не мобильной совместимости.

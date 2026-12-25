@@ -1,6 +1,6 @@
 {
   "name": "vaultmind-obsidian-plugin",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Obsidian interface for local semantic search in VaultMind",
@@ -8,10 +8,11 @@
     "build": "node esbuild.config.mjs --production",
     "dev": "node esbuild.config.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test test/*.test.ts"
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "smoke:model": "node scripts/smoke-model.mjs"
   },
   "dependencies": {
-    "@huggingface/transformers": "^4.3.2"
+    "@huggingface/transformers": "4.3.2"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

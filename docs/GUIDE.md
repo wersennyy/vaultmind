@@ -7,6 +7,8 @@
 Full documentation for the Obsidian plugin and the optional Python CLI.
 Полная документация плагина Obsidian и отдельного Python CLI.
 
+[Security review / Отчёт о проверке](REVIEW.md) · [Security policy / Безопасность](../SECURITY.md)
+
 | English | Русский |
 | --- | --- |
 | [How it works](#how-it-works) | [Как он работает](#как-он-работает) |
@@ -25,6 +27,12 @@ VaultMind помогает найти нужный фрагмент заметк
 > генерирует ответы чат-моделью.
 
 ## English
+
+For the privacy model and responsible reporting, see [Security](../SECURITY.md).
+The plugin's **Clear index** command removes its saved index without deleting
+notes or the model cache. Older excerpts can remain in backups and synced copies.
+The Python scanner skips hidden folders, dependency folders, and symbolic links.
+
 
 VaultMind is an Obsidian plugin and a Python command-line tool for semantic
 search across Markdown notes. It returns matching passages; it does not generate
@@ -53,16 +61,18 @@ In Obsidian, open **Settings → Community plugins → Browse**, search for
 and Linux without a separate installer or terminal. You can also install the
 release files manually:
 
-1. Download the repository ZIP from GitHub and extract it.
+1. Open the [latest GitHub release](https://github.com/wersennyy/vaultmind/releases/latest).
+   Download `main.js`, `manifest.json`, and `styles.css` from **Assets**, all from
+   the same release. The source-code ZIP is not required.
 2. In your vault, create the plugin folder shown below. The `.obsidian` folder
    is hidden by default.
-3. Copy the repository's root `manifest.json`, `main.js`, and `styles.css` into
+3. Copy the downloaded `manifest.json`, `main.js`, and `styles.css` into
    that `vaultmind-local-search` folder.
 4. Restart Obsidian. In **Settings → Community plugins**, turn off Restricted
    Mode if prompted, then enable VaultMind Local Search under Installed plugins.
 5. Open the command palette (`Cmd+P` on macOS, `Ctrl+P` on Windows/Linux), run
-   **VaultMind: Индексировать заметки**, and wait for indexing to finish.
-6. Run **VaultMind: Поиск по заметкам**, enter a question, and select a result
+   **VaultMind Local Search: Update index**, and wait for indexing to finish.
+6. Run **VaultMind Local Search: Search notes**, enter a question, and select a result
    to open its note.
 
 | System | Plugin folder inside your vault | Show hidden files |
@@ -80,8 +90,39 @@ plugin, then remove the old folder if you no longer need it.
 On the first indexing run, VaultMind automatically downloads the quantized
 model from Hugging Face. The largest model file is about 118 MB; tokenizer and
 configuration files add a little more. The ONNX WebAssembly runtime may also be
-loaded from jsDelivr. The model is cached for later use. Run the indexing command
-again after editing notes; automatic background re-indexing is not implemented.
+loaded from jsDelivr. The model is cached for later use. The plugin selects the
+standard WASM runtime and uses one inference thread. The model can remain in
+memory while the plugin is enabled; it is not continuously running.
+
+#### Search and index preferences
+
+- **Language:** English, Russian, or automatic (follows Obsidian; falls back to
+  English). On Obsidian versions before 1.8.7, choose the language explicitly.
+- **Update after note changes:** off by default. After the first manual index,
+  enabling it batches note changes after a two-second pause. Only changed notes
+  are read during an event-driven update; exact unchanged passages reuse their
+  vectors. On restart or manual update the plugin reconciles the whole vault.
+- **Excluded folders:** relative vault paths, one per line, matching the actual
+  folder spelling and case. Subfolders are excluded; similarly named sibling
+  folders are not. Apply immediately removes their excerpts from the active
+  index and saves the change. Update the index to add newly included notes.
+- **Index status:** note/passage counts and the last successful update.
+- **Clear index:** removes saved excerpts and vectors, keeping preferences,
+  notes, and model caches. Backups and synced copies must be managed separately.
+
+Search combines vector similarity with a small exact-keyword boost in titles,
+headings, and passages. It shows the best passage per note, up to five notes.
+Ranking values are not confidence percentages. Use Up/Down to select results
+and Enter to open the corresponding heading in the current note.
+
+Manual indexing displays reading, model preparation and passage-processing
+stages. Cancel or close its dialog to stop before the next batch; an active
+download/inference request may finish first. Cancelled or failed builds keep
+the previous index. No automatic retry loop is started after a failure.
+
+Version 0.3.0 reads older valid plugin indexes and migrates them to a container
+with separate preferences and index data on the next save. No note is modified.
+Run **Update index** once after upgrading. The storage file is still `data.json`.
 
 ### Python CLI
 
@@ -187,6 +228,12 @@ under Apache-2.0; see its [model card](https://huggingface.co/sentence-transform
 
 ## Русский
 
+Правила хранения данных и приватного обращения: [Безопасность](../SECURITY.md).
+Команда плагина **Очистить индекс** удаляет сохранённый индекс, но не заметки и
+кэш модели. Старые фрагменты могут оставаться в резервных и синхронизированных
+копиях. Python-сканер пропускает скрытые и служебные папки и символьные ссылки.
+
+
 ### Зачем этот проект
 
 VaultMind помогает искать в большом хранилище Obsidian не только по точным
@@ -219,17 +266,19 @@ VaultMind Local Search уже опубликован в [каталоге сто
 macOS, Windows и Linux — отдельный установщик и терминал не нужны. При желании
 можно установить файлы релиза вручную:
 
-1. Скачай ZIP репозитория с GitHub и распакуй его.
+1. Открой [последний релиз GitHub](https://github.com/wersennyy/vaultmind/releases/latest).
+   В разделе **Assets** скачай `main.js`, `manifest.json` и `styles.css` из одного
+   релиза. Архив исходного кода для установки не нужен.
 2. Внутри своего хранилища создай папку плагина из таблицы ниже. Папка
    `.obsidian` скрытая.
-3. Скопируй в папку `vaultmind-local-search` корневые файлы репозитория
+3. Скопируй в папку `vaultmind-local-search` скачанные файлы
    `manifest.json`, `main.js` и `styles.css`.
 4. Перезапусти Obsidian. В **Настройки → Сторонние плагины** отключи
    ограниченный режим, если Obsidian попросит, затем включи VaultMind Local
    Search в списке установленных плагинов.
 5. Открой палитру команд (`Cmd+P` на macOS, `Ctrl+P` на Windows/Linux), запусти
-   **VaultMind: Индексировать заметки** и дождись завершения.
-6. Запусти **VaultMind: Поиск по заметкам**, введи вопрос и выбери результат.
+   **VaultMind Local Search: Обновить индекс** и дождись завершения.
+6. Запусти **VaultMind Local Search: Поиск по заметкам**, введи вопрос и выбери результат.
 
 | Система | Папка плагина внутри хранилища | Как показать скрытые файлы |
 | --- | --- | --- |
@@ -247,8 +296,39 @@ macOS, Windows и Linux — отдельный установщик и терм�
 При первой индексации автоматически скачивается квантованная модель с Hugging
 Face. Самый большой файл весит около 118 МБ; файлы токенизатора и настроек
 добавят ещё немного. ONNX WebAssembly может загружаться с jsDelivr. Модель
-кэшируется для следующих запусков. После изменения заметок снова запусти
-индексацию — автоматическое обновление пока не реализовано.
+кэшируется для следующих запусков. Плагин выбирает обычную WASM-среду и один
+поток обработки. Модель может оставаться в памяти, пока плагин включён,
+но вычисления постоянно не выполняются.
+
+#### Поиск и настройки индекса
+
+- **Язык:** русский, английский или автоматический выбор по языку Obsidian.
+  Для других языков используется английский. В Obsidian до 1.8.7 выбери язык явно.
+- **Обновлять после изменения заметок:** изначально выключено. После первой
+  ручной индексации можно включить обновления с двухсекундной паузой. По событиям
+  читаются только изменённые заметки; неизменённые фрагменты используют готовые
+  векторы. При перезапуске и ручном обновлении проверяется всё хранилище.
+- **Исключённые папки:** относительные пути, по одному на строку, с точным
+  написанием и регистром. Подпапки тоже исключаются, похожие по названию соседние
+  папки — нет. Применение сразу убирает фрагменты из активного индекса и сохраняет
+  изменение. Для добавления вновь включённых заметок обнови индекс.
+- **Состояние индекса:** количество заметок, фрагментов и дата обновления.
+- **Очистить индекс:** удаляет сохранённые фрагменты и векторы. Настройки, заметки
+  и кэш модели сохраняются. Резервные и синхронизированные копии не удаляются.
+
+Поиск сочетает близость векторов с небольшим усилением точных совпадений слов
+в названии, заголовках и тексте. Показывается лучший фрагмент каждой заметки,
+до пяти заметок. Значения ранжирования не являются процентами уверенности.
+Стрелки выбирают результат, Enter открывает соответствующий заголовок.
+
+Ручная индексация показывает этап чтения, подготовки модели и обработки
+фрагментов. Отмена или закрытие окна останавливает работу перед следующим
+пакетом; текущая загрузка или обработка может завершиться позже. При отмене
+или ошибке предыдущий индекс сохраняется. Циклических повторов после ошибки нет.
+
+Версия 0.3.0 читает старый корректный индекс и при следующем сохранении переносит
+его в контейнер с отдельными настройками. Заметки не изменяются. После обновления
+один раз запусти **Обновить индекс**. Данные по-прежнему находятся в `data.json`.
 
 ### Python CLI
 
