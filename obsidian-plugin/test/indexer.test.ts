@@ -26,7 +26,7 @@ async function loadIndexer(invalidOutput = false) {
   });
   const module = { exports: {} as Record<string, (...args: any[]) => any> };
   vm.runInNewContext(output.outputFiles[0].text, { module, exports: module.exports,
-    require: createRequire(import.meta.url), state, setTimeout });
+    require: createRequire(import.meta.url), state, window: { setTimeout } });
   return { api: module.exports, state };
 }
 

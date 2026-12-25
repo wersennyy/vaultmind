@@ -19,7 +19,7 @@ try {
     stdin: { contents: "export {buildIndex, searchIndex} from './src/indexer.ts'; export {env} from '@huggingface/transformers';", resolveDir: root },
     bundle: true, format: "esm", platform: "browser", target: "es2022",
     conditions: ["onnxruntime-web-use-extern-wasm"],
-    define: { "process.release.name": '"obsidian"' },
+    define: { "process.release.name": '"obsidian"', "window.setTimeout": "setTimeout" },
     plugins: [{ name: "wasm-only", setup(builder) {
       builder.onResolve({ filter: /^onnxruntime-web\/webgpu$/ }, (args) =>
         builder.resolve("onnxruntime-web/wasm", { resolveDir: args.resolveDir, kind: args.kind }));

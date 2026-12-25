@@ -1,14 +1,15 @@
 {
   "name": "vaultmind",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "packageManager": "pnpm@11.25.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13.0"
   },
   "scripts": {
-    "build": "pnpm --dir obsidian-plugin build",
-    "typecheck": "pnpm --dir obsidian-plugin typecheck",
-    "test": "pnpm --dir obsidian-plugin test"
+    "build": "pnpm --filter vaultmind-obsidian-plugin run build",
+    "typecheck": "pnpm --filter vaultmind-obsidian-plugin run typecheck",
+    "test": "pnpm --filter vaultmind-obsidian-plugin run test",
+    "lint": "pnpm --filter vaultmind-obsidian-plugin run lint"
   }
 }

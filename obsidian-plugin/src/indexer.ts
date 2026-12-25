@@ -174,7 +174,7 @@ export async function buildIndex(
     });
     onProgress?.(Math.min(start + batch.length, pending.length), pending.length);
     // Let the host draw progress and handle Cancel between synchronous WASM batches.
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
     checkCancelled(options.signal);
   }
 

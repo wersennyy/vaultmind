@@ -34,11 +34,12 @@ need it.
 
 ## Build and verify
 
-Requirements: Node.js 22 or newer and pnpm 11.25.0.
+Requirements: Node.js 22.13 or newer and pnpm 11.25.0.
 
 ```bash
 # From the repository root / Из корня репозитория
 pnpm install --frozen-lockfile
+pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
@@ -76,11 +77,12 @@ VaultMind Local Search добавляет в Obsidian поиск заметок 
 
 ## Сборка и проверка
 
-Нужны Node.js 22 или новее и pnpm 11.25.0.
+Нужны Node.js 22.13 или новее и pnpm 11.25.0.
 
 ```bash
 # From the repository root / Из корня репозитория
 pnpm install --frozen-lockfile
+pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build

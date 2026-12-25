@@ -5,7 +5,8 @@ export function resultPreview(text: string, limit = 260): string {
   const plain = text
     .replace(/^\[[^\r\n]*\]\r?\n/, "")
     .replace(/^\s*(`{3,}|~{3,})[^\r\n]*/gm, "")
-    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, alias) => alias ?? target)
+    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,
+      (_match: string, target: string, alias: string | undefined) => alias ?? target)
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/`([^`]+)`/g, "$1")
     .replace(/^\s*#{1,6}\s+/gm, "")

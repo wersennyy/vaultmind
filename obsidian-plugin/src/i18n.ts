@@ -24,6 +24,7 @@ const en = {
   apply: "Apply", invalidFolders: "Use relative folder paths, one per line, without .. or wildcard characters.",
   foldersSaved: "Excluded folders saved. Update the index to add newly included notes.",
   status: "Index status", privacy: "Processing is local. The saved index contains note excerpts and can be copied by vault sync or backups.",
+  privacyResetRequired: "Saved folder exclusions are invalid. Indexing and saved results are paused. Review Excluded folders in settings and select Apply before indexing again.",
   modelConsent: "The first search or index update downloads public model/runtime files from Hugging Face and jsDelivr. Note text and queries are processed locally. Downloads may continue until the current request finishes when you cancel.",
   stale: "The index may be out of date. Update it, or enable automatic updates in settings.",
 };
@@ -52,6 +53,7 @@ const ru: Record<Message, string> = {
   apply: "Применить", invalidFolders: "Укажите относительные пути папок, по одному на строку, без .. и символов подстановки.",
   foldersSaved: "Исключения сохранены. Обновите индекс, чтобы добавить заметки из вновь включённых папок.",
   status: "Состояние индекса", privacy: "Обработка локальная. Индекс содержит фрагменты заметок и может копироваться синхронизацией и резервными копиями хранилища.",
+  privacyResetRequired: "Сохранённые исключения папок повреждены. Индексация и сохранённые результаты приостановлены. Проверьте исключённые папки в настройках и нажмите «Применить» перед индексацией.",
   modelConsent: "При первом поиске или обновлении скачиваются общедоступные файлы модели и среды выполнения с Hugging Face и jsDelivr. Заметки и запросы обрабатываются локально. При отмене текущий запрос загрузки может завершиться позже.",
   stale: "Индекс может быть устаревшим. Обновите его или включите автообновление в настройках.",
 };

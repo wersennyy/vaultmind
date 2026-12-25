@@ -17,6 +17,7 @@ jobs:
           runtime: node@22
           working-directory: .
           require-lockfile: true
+      - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build

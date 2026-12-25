@@ -1,9 +1,18 @@
 import type { StoredIndex } from "./indexer.ts";
 
+export function hasControlCharacters(value: string): boolean {
+  for (const character of value) {
+    const code = character.charCodeAt(0);
+    if (code < 32 || code === 127) return true;
+  }
+  return false;
+}
+
 export function isNotePath(value: unknown): value is string {
   return typeof value === "string"
     && value.length > 0
-    && !/[\\\u0000-\u001f:#?]/.test(value)
+    && !hasControlCharacters(value)
+    && !/[\\:#?]/.test(value)
     && !value.startsWith("/")
     && !value.split("/").some((part) => !part || part === "." || part === ".." || part.startsWith("."))
     && value.toLowerCase().endsWith(".md");

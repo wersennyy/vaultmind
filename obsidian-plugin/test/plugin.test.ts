@@ -25,6 +25,7 @@ class Element {
     element.attributes = options.attr ?? {}; element.type = options.type ?? "";
     this.children.push(element); return element;
   }
+  createSpan(options?: any): Element { return this.createEl("span", options); }
   createDiv(options?: any): Element { return this.createEl("div", options); }
   empty(): void { this.children = []; }
   addClass(cls: string): void { this.cls += ` ${cls}`; }
@@ -36,8 +37,8 @@ class Element {
   querySelectorAll(): Element[] { return this.all().filter((child) => child.tag === "button" && child.cls === "vaultmind-result"); }
 }
 
-async function fixture(saved: unknown = null) {
-  const state: any = { saved, saves: [], notices: [], texts: [], timers: new Map(), nextTimer: 0,
+async function fixture(saved: unknown = null, version = "1.16.0") {
+  const state: any = { saved, version, settingsTabs: [], rows: [], languageReads: 0, saves: [], notices: [], texts: [], timers: new Map(), nextTimer: 0,
     handlers: new Map(), modelHook: null, failSave: false, modals: [], opened: [],
     createElement: (tag: string) => new Element(tag) };
   const output = await build({
@@ -50,7 +51,16 @@ async function fixture(saved: unknown = null) {
         export class TAbstractFile { constructor(path) { this.path = path; } }
         export class TFile extends TAbstractFile {}
         state.TFile = TFile;
-        export const getLanguage = () => 'en';
+        export const requireApiVersion = required => {
+          const installed = state.version.split('.').map(Number);
+          const wanted = required.split('.').map(Number);
+          for (let i=0; i<3; i++) { if (installed[i] !== wanted[i]) return installed[i] > wanted[i]; }
+          return true;
+        };
+        export const getLanguage = () => {
+          if (!requireApiVersion('1.8.7')) throw new Error('Unsupported language API');
+          state.languageReads++; return 'en';
+        };
         export const normalizePath = path => path.normalize();
         export class Notice { constructor(text) { state.notices.push(text); } }
         export class Modal {
@@ -59,8 +69,35 @@ async function fixture(saved: unknown = null) {
           open() { state.modals.push(this); this.onOpen(); }
           close() { this.onClose?.(); }
         }
-        export class PluginSettingTab { constructor() {} }
-        export class Setting {}
+        class Control {
+          setValue(value) { this.value = value; return this; }
+          addOptions(options) { this.options = options; return this; }
+          setPlaceholder(value) { this.placeholder = value; return this; }
+          setButtonText(value) { this.text = value; return this; }
+          setDisabled(value) { this.disabled = value; return this; }
+          onChange(callback) { this.change = callback; return this; }
+          onClick(callback) { this.click = callback; return this; }
+        }
+        export class Setting {
+          constructor() { this.controls=[]; state.rows.push(this); }
+          setName(value) { this.name=value; return this; }
+          setDesc(value) { this.desc=value; return this; }
+          addControl(callback) { const control=new Control(); this.controls.push(control); callback(control); return this; }
+          addDropdown(cb) { return this.addControl(cb); }
+          addToggle(cb) { return this.addControl(cb); }
+          addTextArea(cb) { return this.addControl(cb); }
+          addButton(cb) { return this.addControl(cb); }
+        }
+        export class PluginSettingTab {
+          constructor() { this.containerEl=state.createElement('div'); }
+          update() {
+            if (!requireApiVersion('1.13.0')) throw new Error('Unsupported settings API');
+            state.rows=[];
+            for (const row of this.getSettingDefinitions()) {
+              const setting=new Setting().setName(row.name).setDesc(row.desc); row.render?.(setting);
+            }
+          }
+        }
         export class Plugin {
           async loadData() { return state.saved; }
           async saveData(data) {
@@ -69,7 +106,7 @@ async function fixture(saved: unknown = null) {
           }
           addCommand(command) { state.commands ??= new Map(); state.commands.set(command.id, command); }
           removeCommand(id) { state.commands.delete(id); }
-          addSettingTab() {} addRibbonIcon() {} registerEvent() {}
+          addSettingTab(tab) { state.settingsTabs.push(tab); } addRibbonIcon() {} registerEvent() {}
         }
       ` : `
         export const env = {};
@@ -87,7 +124,7 @@ async function fixture(saved: unknown = null) {
   vm.runInNewContext(output.outputFiles[0].text, { module, exports: module.exports,
     require: createRequire(import.meta.url), state, AbortController, setTimeout,
     window: {
-      setTimeout: (callback: () => void) => { const id = ++state.nextTimer; state.timers.set(id, callback); return id; },
+      setTimeout: (callback: () => void, delay: number) => { if (delay === 0) return setTimeout(callback, 0); const id = ++state.nextTimer; state.timers.set(id, callback); return id; },
       clearTimeout: (id: number) => state.timers.delete(id),
     },
   });
@@ -230,4 +267,54 @@ test("closing the search modal while inference runs does not repopulate its cont
   modal.close(); release();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(modal.contentEl.children.length, 0);
+});
+
+
+test("damaged exclusions block indexing and saved results until explicitly reapplied", async () => {
+  const first = await fixture();
+  await first.plugin.updateIndex(false);
+  const restored = await fixture({ settings: { autoUpdate: true, excludedFolders: ["Private", "../outside"] }, index: first.plugin.index });
+  assert.equal(restored.plugin.index, null);
+  assert.equal(restored.plugin.settings.autoUpdate, false);
+  assert.equal(restored.plugin.isEligible("A.md"), false);
+  await restored.plugin.updateIndex(true);
+  assert.equal(restored.state.texts.length, 0);
+  assert.equal(restored.state.timers.size, 0);
+  await restored.plugin.persist();
+  const reboot = await fixture(restored.state.saves.at(-1));
+  await reboot.plugin.updateIndex(true);
+  assert.equal(reboot.state.texts.length, 0, "saving other preferences must not remove the privacy lock");
+  restored.plugin.setExcludedFolders(["A.md"]);
+  await restored.plugin.updateIndex(false);
+  assert.equal(restored.plugin.index.chunks.length, 1);
+  assert.equal(restored.plugin.index.chunks[0].path, "B.md");
+});
+
+test("Obsidian 1.8.0 never calls newer language/settings APIs and keeps usable controls", async () => {
+  const { plugin, state } = await fixture(null, "1.8.0");
+  assert.equal(plugin.t("search"), "Search notes");
+  assert.equal(state.languageReads, 0);
+  const tab = state.settingsTabs[0];
+  tab.display();
+  assert.equal(state.rows.length, 6);
+  state.rows.find((row: any) => row.name === "Language").controls[0].change("ru");
+  assert.equal(plugin.t("search"), "Поиск по заметкам");
+  assert.equal(state.languageReads, 0);
+  await plugin.updateIndex(false);
+  assert.equal(plugin.index.chunks.length, 2);
+});
+
+test("modern settings definitions are searchable and exclusions apply through their controls", async () => {
+  const { plugin, state } = await fixture();
+  const tab = state.settingsTabs[0];
+  assert.ok(tab.getSettingDefinitions().some((row: any) => row.name === "Excluded folders"));
+  tab.update();
+  const excluded = state.rows.find((row: any) => row.name === "Excluded folders");
+  excluded.controls[0].change("A.md");
+  excluded.controls[1].click();
+  await plugin.updateIndex(false);
+  assert.equal(plugin.index.chunks.length, 1);
+  assert.equal(plugin.index.chunks[0].path, "B.md");
+  state.rows.find((row: any) => row.name === "Language").controls[0].change("ru");
+  assert.ok(tab.getSettingDefinitions().some((row: any) => row.name === "Исключённые папки"));
 });

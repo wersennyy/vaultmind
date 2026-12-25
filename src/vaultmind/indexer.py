@@ -56,6 +56,12 @@ def _database_file(db_path: str | Path) -> Path:
         database = path
     else:
         database = path / DATABASE_FILENAME
+    # Do not let a substituted index path redirect writes to another database.
+    # This rejects existing links, not a concurrent filesystem attacker.
+    if database.is_symlink():
+        raise ValueError("Файл индекса не должен быть символьной ссылкой")
+    if database.exists() and not database.is_file():
+        raise ValueError("Путь индекса должен указывать на обычный файл")
     database.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     # The index contains note text: new databases must not be world-readable.
     try:
@@ -205,7 +211,7 @@ def search_chunks(
     vectors: list[np.ndarray] = []
     for row in rows:
         data = row["embedding"]
-        if len(data) % np.dtype(np.float32).itemsize:
+        if not isinstance(data, bytes) or len(data) % np.dtype(np.float32).itemsize:
             continue
         vector = np.frombuffer(data, dtype=np.float32)
         if vector.size == query_vector.size and np.isfinite(vector).all():

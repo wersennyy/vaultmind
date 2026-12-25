@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.1 (plugin) / 0.2.2 (Python CLI)
+
+- Guard the language API by its actual Obsidian version; keep the 1.8.0 minimum.
+- Adopt searchable settings on Obsidian 1.13+ while retaining older-host controls.
+- Use createSpan, window timers, typed replacements and explicit control-character validation.
+- Stop indexing when saved folder exclusions are damaged until the user reapplies them.
+- Reject symlinked Python index files and skip non-binary vectors in damaged SQLite data.
+- Add official Obsidian linting to CI and release checks, including deprecated API checks.
+- Pin a patched minimatch for the lint toolchain.
+
+Исправлены замечания Community к 0.3.0 и три воспроизведённые локальные проблемы:
+сброс повреждённых исключений, запись через символическую ссылку SQLite и сбой
+поиска при неверном типе сохранённого вектора.
+
 ## 0.3.0 (plugin) / 0.2.1 (Python CLI)
 
 - Reuse unchanged embeddings and optionally update changed notes after a two-second pause.

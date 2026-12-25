@@ -53,3 +53,36 @@ class PrivacyTests(unittest.TestCase):
                 connection.execute("UPDATE chunks SET embedding = ? WHERE chunk_id = ?", (b"bad", "bad"))
             result = search_chunks("question", db, query_embedding=[1, 0])
             self.assertEqual([item["chunk_id"] for item in result], ["good"])
+
+    def test_non_binary_vectors_are_skipped_without_losing_valid_results(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / "index.sqlite3"
+            index_chunks([{"chunk_id": "bad", "text": "bad"}, {"chunk_id": "good", "text": "good"}],
+                         db, embeddings=[[1, 0], [1, 0]])
+            for value in [123, "text", "", 1.5]:
+                with self.subTest(value=value):
+                    with sqlite3.connect(db) as connection:
+                        connection.execute("UPDATE chunks SET embedding = ? WHERE chunk_id = ?", (value, "bad"))
+                    result = search_chunks("question", db, query_embedding=[1, 0])
+                    self.assertEqual([item["chunk_id"] for item in result], ["good"])
+
+    def test_index_path_cannot_redirect_writes_through_a_symlink(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "target.sqlite3"
+            link = Path(directory) / "linked.sqlite3"
+            index_chunks([{"chunk_id": "keep", "text": "synthetic"}], target, embeddings=[[1, 0]])
+            link.symlink_to(target)
+            with self.assertRaisesRegex(ValueError, "символьной ссылкой"):
+                index_chunks([], link)
+            self.assertEqual(len(search_chunks("question", target, query_embedding=[1, 0])), 1)
+            with self.assertRaisesRegex(ValueError, "символьной ссылкой"):
+                search_chunks("question", link, query_embedding=[1, 0])
+
+    def test_dangling_index_symlink_is_rejected_without_creating_its_target(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "missing.sqlite3"
+            link = Path(directory) / "linked.sqlite3"
+            link.symlink_to(target)
+            with self.assertRaisesRegex(ValueError, "символьной ссылкой"):
+                index_chunks([], link)
+            self.assertFalse(target.exists())

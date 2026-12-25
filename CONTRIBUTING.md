@@ -7,10 +7,11 @@ happened, what you expected, the plugin and Obsidian versions, and your operatin
 system. Use a small fictional note to reproduce the issue; do not attach personal
 notes, vault indexes, account tokens, or private paths.
 
-For development, use Node.js 22 or newer and pnpm 11.25.0. From the repository root:
+For development, use Node.js 22.13 or newer and pnpm 11.25.0. From the repository root:
 
 ```bash
 pnpm install --frozen-lockfile
+pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
@@ -33,7 +34,7 @@ Release notes belong in `docs/RELEASE-<version>.md` before tagging that version.
 систему. Для примера используйте вымышленную заметку. Не прикладывайте личные
 заметки, индексы хранилища, токены или приватные пути.
 
-Для разработки нужны Node.js 22 или новее и pnpm 11.25.0. Запустите команды из
+Для разработки нужны Node.js 22.13 или новее и pnpm 11.25.0. Запустите команды из
 блока выше в корне репозитория. Сборка создаст `main.js` и `styles.css` в корне.
 Тесты не скачивают модель. Если изменили поиск, опишите проверку в Obsidian.
 Обновляйте документацию при изменении поведения для пользователя. Вклад в проект

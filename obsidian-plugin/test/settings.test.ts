@@ -24,3 +24,14 @@ test("saved preferences are validated and automatic indexing is opt-in", () => {
   assert.equal(translate("ru", "find"), "Найти");
   assert.equal(translate("en", "find"), "Search");
 });
+
+
+test("malformed privacy preferences never enable automatic indexing", () => {
+  for (const excludedFolders of [["Private", "../outside"], ["Private", 12], "Private", null]) {
+    const settings = readSettings({ autoUpdate: true, excludedFolders });
+    assert.equal(settings.privacyResetRequired, true);
+    assert.equal(settings.autoUpdate, false);
+  }
+  assert.equal(readSettings({ excludedFolders: ["Private"] }).privacyResetRequired, false);
+  assert.equal(readSettings({ excludedFolders: [], privacyResetRequired: true }).privacyResetRequired, true);
+});

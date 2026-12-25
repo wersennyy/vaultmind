@@ -6,3 +6,7 @@ allowBuilds:
   esbuild: true
   onnxruntime-node: false
   protobufjs: false
+
+# Patched glob parser used only by the official lint toolchain.
+overrides:
+  "eslint-plugin-n>minimatch": "^11.0.8"

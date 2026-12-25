@@ -1,4 +1,4 @@
-import { getLanguage, Modal, normalizePath, Notice, Plugin, PluginSettingTab, Setting, TFile } from "obsidian";
+import { getLanguage, Modal, normalizePath, Notice, Plugin, PluginSettingTab, requireApiVersion, Setting, TFile } from "obsidian";
 import type { TAbstractFile } from "obsidian";
 import { isNotePath, isStoredIndex } from "./validation";
 import { distinctNotes, resultPreview } from "./presentation";
@@ -72,11 +72,11 @@ class SearchModal extends Modal {
           const button = resultsEl.createEl("button", {
             cls: "vaultmind-result", attr: { type: "button", "aria-label": `${t("open")}: ${result.title}` },
           });
-          button.createEl("span", { cls: "vaultmind-result-title", text: result.title });
+          button.createSpan({ cls: "vaultmind-result-title", text: result.title });
           if (result.section && result.section !== "Основное") {
-            button.createEl("span", { cls: "vaultmind-result-section", text: result.section });
+            button.createSpan({ cls: "vaultmind-result-section", text: result.section });
           }
-          button.createEl("span", { cls: "vaultmind-result-preview", text: resultPreview(result.text) });
+          button.createSpan({ cls: "vaultmind-result-preview", text: resultPreview(result.text) });
           button.addEventListener("click", () => { void this.openResult(result); });
         }
       }).catch(() => {
@@ -144,51 +144,84 @@ class ClearModal extends Modal {
     this.contentEl.createEl("p", { text: this.plugin.t("clearHint") });
     new Setting(this.contentEl)
       .addButton((button) => button.setButtonText(this.plugin.t("cancel")).onClick(() => this.close()))
-      .addButton((button) => button.setButtonText(this.plugin.t("clearConfirm")).setWarning().onClick(() => {
+      .addButton((button) => button.setButtonText(this.plugin.t("clearConfirm")).onClick(() => {
         this.close(); void this.plugin.clearIndex();
       }));
   }
 }
 
+interface PreferenceRow {
+  name: string;
+  desc: string;
+  render: (setting: Setting) => void;
+}
+
 class VaultMindSettingsTab extends PluginSettingTab {
   constructor(private readonly plugin: VaultMindPlugin) { super(plugin.app, plugin); }
+
+  // Searchable settings on Obsidian 1.13+, with the same controls on older hosts.
+  getSettingDefinitions(): PreferenceRow[] { return this.rows(); }
+
   display(): void {
-    const t = (key: Message) => this.plugin.t(key);
+    this.renderLegacy();
+  }
+
+  private renderLegacy(): void {
     this.containerEl.empty();
+    for (const row of this.rows()) {
+      const setting = new Setting(this.containerEl).setName(row.name).setDesc(row.desc);
+      row.render?.(setting);
+    }
+  }
+
+  private refresh(): void {
+    if (requireApiVersion("1.13.0")) this.update();
+    else this.renderLegacy();
+  }
+
+  private rows(): PreferenceRow[] {
+    const t = (key: Message) => this.plugin.t(key);
     const settings = this.plugin.settings;
-    new Setting(this.containerEl).setName(t("language")).setDesc(t("languageHint"))
-      .addDropdown((dropdown) => dropdown.addOptions({ auto: t("automatic"), en: "English", ru: "Русский" })
-        .setValue(settings.language).onChange((value) => {
-          this.plugin.settings.language = value === "ru" || value === "en" ? value : "auto";
-          this.plugin.refreshCommands();
-          void this.plugin.persist().catch(() => new Notice(t("saveFailed")));
-          this.display();
-        }));
-    new Setting(this.containerEl).setName(t("autoUpdate")).setDesc(t("autoHint"))
-      .addToggle((toggle) => toggle.setValue(settings.autoUpdate).onChange((value) => {
-        this.plugin.settings.autoUpdate = value;
-        void this.plugin.persist().catch(() => new Notice(t("saveFailed")));
-        this.plugin.configureAutoUpdate();
-      }));
     let folders = settings.excludedFolders.join("\n");
-    new Setting(this.containerEl).setName(t("excluded")).setDesc(t("excludedHint"))
-      .addTextArea((input) => input.setValue(folders).setPlaceholder("Archive\nPrivate")
-        .onChange((value) => { folders = value; }))
-      .addButton((button) => button.setButtonText(t("apply")).onClick(() => {
-        let parsed: string[];
-        try { parsed = parseExcludedFolders(folders).map((folder) => normalizePath(folder)); }
-        catch { new Notice(t("invalidFolders")); return; }
-        this.plugin.setExcludedFolders(parsed);
-        void this.plugin.persist().then(() => new Notice(t("foldersSaved")))
-          .catch(() => new Notice(t("saveFailed")));
-        this.display();
-      }));
-    new Setting(this.containerEl).setName(t("status")).setDesc(this.plugin.status())
-      .addButton((button) => button.setButtonText(t("index")).setDisabled(this.plugin.busy)
-        .onClick(() => { void this.plugin.updateIndex(true).then(() => this.display()); }));
-    new Setting(this.containerEl).setName(t("clear")).setDesc(t("clearHint"))
-      .addButton((button) => button.setButtonText(t("clear")).onClick(() => new ClearModal(this.plugin).open()));
-    this.containerEl.createEl("p", { cls: "vaultmind-search-message", text: t("privacy") });
+    return [
+      { name: t("language"), desc: t("languageHint"), render: (setting) => {
+        setting.addDropdown((dropdown) => dropdown.addOptions({ auto: t("automatic"), en: "English", ru: "Русский" })
+          .setValue(settings.language).onChange((value) => {
+            this.plugin.settings.language = value === "ru" || value === "en" ? value : "auto";
+            this.plugin.refreshCommands();
+            void this.plugin.persist().catch(() => new Notice(t("saveFailed")));
+            this.refresh();
+          }));
+      } },
+      { name: t("autoUpdate"), desc: t("autoHint"), render: (setting) => {
+        setting.addToggle((toggle) => toggle.setValue(settings.autoUpdate).onChange((value) => {
+          this.plugin.settings.autoUpdate = value;
+          void this.plugin.persist().catch(() => new Notice(t("saveFailed")));
+          this.plugin.configureAutoUpdate();
+        }));
+      } },
+      { name: t("excluded"), desc: t("excludedHint"), render: (setting) => {
+        setting.addTextArea((input) => input.setValue(folders).setPlaceholder("Archive\nPrivate")
+          .onChange((value) => { folders = value; }))
+          .addButton((button) => button.setButtonText(t("apply")).onClick(() => {
+            let parsed: string[];
+            try { parsed = parseExcludedFolders(folders).map((folder) => normalizePath(folder)); }
+            catch { new Notice(t("invalidFolders")); return; }
+            this.plugin.setExcludedFolders(parsed);
+            void this.plugin.persist().then(() => new Notice(t("foldersSaved")))
+              .catch(() => new Notice(t("saveFailed")));
+            this.refresh();
+          }));
+      } },
+      { name: t("status"), desc: this.plugin.status(), render: (setting) => {
+        setting.addButton((button) => button.setButtonText(t("index")).setDisabled(this.plugin.busy)
+          .onClick(() => { void this.plugin.updateIndex(true).then(() => this.refresh()); }));
+      } },
+      { name: t("clear"), desc: t("clearHint"), render: (setting) => {
+        setting.addButton((button) => button.setButtonText(t("clear")).onClick(() => new ClearModal(this.plugin).open()));
+      } },
+      { name: "", desc: t("privacy"), render: () => undefined },
+    ];
   }
 }
 
@@ -206,11 +239,11 @@ export default class VaultMindPlugin extends Plugin {
   private commandsReady = false;
   get busy(): boolean { return this.controller !== null; }
   t(key: Message): string {
-    const appLanguage = typeof getLanguage === "function" ? getLanguage() : "en";
+    const appLanguage = requireApiVersion("1.8.7") ? getLanguage() : "en";
     return translate(resolveLanguage(this.settings.language, appLanguage), key);
   }
   isEligible(path: string): boolean {
-    return isNotePath(path) && !path.startsWith(`${this.app.vault.configDir}/`)
+    return !this.settings.privacyResetRequired && isNotePath(path) && !path.startsWith(`${this.app.vault.configDir}/`)
       && !isExcluded(path, this.settings.excludedFolders);
   }
   status(): string {
@@ -228,8 +261,10 @@ export default class VaultMindPlugin extends Plugin {
     catch { new Notice(this.t("saveFailed")); }
     const envelope = saved && typeof saved === "object" ? saved as Record<string, unknown> : {};
     this.settings = readSettings(envelope.settings);
+    if (this.settings.privacyResetRequired) new Notice(this.t("privacyResetRequired"), 10000);
     const candidate = "index" in envelope ? envelope.index : saved;
-    if (isStoredIndex(candidate) && candidate.modelId === MODEL_ID && candidate.modelRevision === MODEL_REVISION) {
+    if (!this.settings.privacyResetRequired && isStoredIndex(candidate)
+      && candidate.modelId === MODEL_ID && candidate.modelRevision === MODEL_REVISION) {
       this.index = { ...candidate, chunks: candidate.chunks.filter((chunk) => this.isEligible(chunk.path)) };
     }
     this.refreshCommands();
@@ -287,9 +322,11 @@ export default class VaultMindPlugin extends Plugin {
     }
   }
   setExcludedFolders(folders: string[]): void {
+    const validated = parseExcludedFolders(folders.join("\n"));
     this.controller?.abort();
     this.generation++;
-    this.settings.excludedFolders = folders;
+    this.settings.excludedFolders = validated;
+    this.settings.privacyResetRequired = false;
     if (this.index) this.index = { ...this.index, chunks: this.index.chunks.filter((chunk) => this.isEligible(chunk.path)) };
     this.fullRefresh = true;
     this.dirty = true;
@@ -308,6 +345,10 @@ export default class VaultMindPlugin extends Plugin {
   }
   async updateIndex(manual: boolean): Promise<void> {
     if (this.busy || this.unloaded) return;
+    if (this.settings.privacyResetRequired) {
+      new Notice(this.t("privacyResetRequired"), 10000);
+      return;
+    }
     const controller = new AbortController();
     this.controller = controller;
     if (this.timer !== undefined) window.clearTimeout(this.timer);

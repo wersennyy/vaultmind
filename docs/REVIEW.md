@@ -1,5 +1,57 @@
 # VaultMind review / Проверка VaultMind
 
+## 0.3.1 audit / Аудит 0.3.1
+
+The completed Community review of 0.3.0 reported **Caution**, with 14 automated
+findings: one unsupported-API error, eight warning instances and five other
+findings. Version 0.3.0 appeared as the current directory release, but its owner-dashboard
+review is marked **Failed** because of the unsupported API.
+The earlier Pending observations below are historical. The final scan reproduced
+`main.js` byte-for-byte, verified attestations and found no known vulnerable
+dependencies or obfuscation.
+
+| Reproduced issue | Fix and practical scope |
+| --- | --- |
+| Invalid persisted exclusions silently became an empty list | Pause indexing and saved results, disable automatic updates and require the user to review and Apply exclusions. This protects local privacy; no remote upload was demonstrated. |
+| Python index path followed an existing symlink and could overwrite another SQLite index | Refuse existing symlinks, including dangling links, and non-file targets. This is not a defense against a concurrent local filesystem attacker or symlinked parent directories. |
+| Non-binary vector data in a damaged SQLite row raised TypeError and stopped search | Skip rows with invalid vector storage types and keep valid results. |
+| getLanguage requires 1.8.7, while minAppVersion is 1.8.0 | Guard with requireApiVersion; older hosts use English automatically and can explicitly select Russian. |
+| DOM helper/timer/type/regex/settings findings | Use createSpan, window.setTimeout, a typed replacement callback and explicit control-character checks. Add searchable definitions on 1.13+, retaining an older-host renderer without deprecated method calls. Remove setWarning. |
+| Two moderate minimatch advisories in the newly added lint toolchain | Override only eslint-plugin-n’s minimatch with the patched 11.x series. No runtime dependency changed. |
+
+Validation: **32 plugin tests, 18 Python tests**, TypeScript and the official
+Obsidian recommended lint rules (zero warnings, plus deprecated API checks).
+Tests include the older 1.8.0 API fixture, modern settings controls, damaged
+exclusions across restart, SQLite symlinks and malformed vectors. These host
+fixtures are not real installed Obsidian versions. Real WASM inference passed
+three queries against synthetic Docker/study/travel notes under Node.
+
+A fresh npm audit found **zero advisories in 349 dependency entries**, including
+development dependencies after the scoped patch. OSV found no advisory matches
+for **72 Python packages**; the Python lock changed only the project version.
+Selected secret/device/home-path patterns were checked across **145 historical
+blobs**. Two home-path matches were the upstream Emscripten constant
+`/home/web_user`, not personal paths. No credential-pattern matches or personal
+Git identities were found; all commit identities used GitHub noreply. This is
+a pattern scan, not proof that every possible secret is absent.
+
+Публичный Review 0.3.0 — **Caution**; в кабинете проверка имеет статус
+**Failed** из-за несовместимого API. Версия при этом указана как текущая. Исправлены
+ошибка минимальной версии API, предупреждения исходников и три локальные
+проблемы из таблицы. Официальный линтер теперь входит в CI и выпуск релиза.
+Прошли 32 теста плагина, 18 Python-тестов, типы и линтер; настоящая WASM-модель
+прошла три запроса на вымышленных заметках. npm audit и OSV не нашли известных
+уязвимостей в проверенных зависимостях после исправления dev-зависимости.
+
+No note/query upload route, application analytics, HTML rendering of note text,
+shell execution or SQLite extension loading was found in the reviewed application
+source. Model/runtime downloads still trust third-party code and files. Vault
+enumeration remains necessary; unavailable Community malware/network scans
+cannot be marked passed by changing the plugin. Plaintext indexes and backups
+remain a privacy limitation. Live app testing, Windows/Linux/mobile testing and
+packet capture remain outstanding. Only the next completed Community scan can
+establish the new release’s rating.
+
 ## Community follow-up — 2026-12-25
 
 The owner dashboard detected release 0.3.0 at `4ee8c07` after a manual

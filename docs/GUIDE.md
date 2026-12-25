@@ -120,7 +120,7 @@ stages. Cancel or close its dialog to stop before the next batch; an active
 download/inference request may finish first. Cancelled or failed builds keep
 the previous index. No automatic retry loop is started after a failure.
 
-Version 0.3.0 reads older valid plugin indexes and migrates them to a container
+Versions 0.3.0 and later read older valid plugin indexes and migrates them to a container
 with separate preferences and index data on the next save. No note is modified.
 Run **Update index** once after upgrading. The storage file is still `data.json`.
 
@@ -326,7 +326,7 @@ Face. Самый большой файл весит около 118 МБ; фай�
 пакетом; текущая загрузка или обработка может завершиться позже. При отмене
 или ошибке предыдущий индекс сохраняется. Циклических повторов после ошибки нет.
 
-Версия 0.3.0 читает старый корректный индекс и при следующем сохранении переносит
+Версии 0.3.0 и новее читают старый корректный индекс и при следующем сохранении переносит
 его в контейнер с отдельными настройками. Заметки не изменяются. После обновления
 один раз запусти **Обновить индекс**. Данные по-прежнему находятся в `data.json`.
 
@@ -426,3 +426,20 @@ unit-тесты, проверка типов и production-сборка. Пла�
 
 Проект распространяется по лицензии MIT. Мультиязычная модель MiniLM имеет
 лицензию Apache-2.0; см. [карточку модели](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2).
+
+
+### Repairing saved exclusions / Восстановление исключений
+
+Starting with plugin 0.3.1, invalid saved folder exclusions pause indexing and
+hide saved results. Review **Settings → VaultMind Local Search → Excluded folders**
+and select **Apply** before creating another index. Automatic updates are disabled
+when this recovery is needed. Note files are unchanged. On Obsidian 1.8.0–1.8.6,
+automatic interface language detection falls back to English; select Russian
+explicitly in the plugin settings if needed.
+
+Начиная с 0.3.1, повреждённые исключения папок приостанавливают индексацию
+и показ сохранённых результатов. Проверьте **Настройки → VaultMind Local Search →
+Исключённые папки** и нажмите **Применить** перед индексацией. При таком
+восстановлении автообновление отключается. Файлы заметок не изменяются.
+В Obsidian 1.8.0–1.8.6 автоматический выбор языка использует английский;
+при необходимости выберите русский в настройках плагина.
