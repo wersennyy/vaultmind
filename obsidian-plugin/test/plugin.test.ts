@@ -85,7 +85,7 @@ async function fixture(saved: unknown = null) {
   });
   const module: any = { exports: {} };
   vm.runInNewContext(output.outputFiles[0].text, { module, exports: module.exports,
-    require: createRequire(import.meta.url), state, AbortController,
+    require: createRequire(import.meta.url), state, AbortController, setTimeout,
     window: {
       setTimeout: (callback: () => void) => { const id = ++state.nextTimer; state.timers.set(id, callback); return id; },
       clearTimeout: (id: number) => state.timers.delete(id),
