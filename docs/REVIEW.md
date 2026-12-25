@@ -35,10 +35,12 @@ vulnerabilities. Only a new Community scan can establish the 0.3.0 rating.
 | Network requests / unrecognized WASM | Public model/runtime downloads are required at first use. Exact provider and runtime version are disclosed in code and docs. No note/query upload route is added. An unfamiliar-file disclosure is not a malware verdict. |
 | Malware / network scan unavailable | Service-side scan availability; no claim that these checks passed. |
 
-Version 0.3.0 prepares the concise bilingual catalog description in
-[OVERVIEW.md](OVERVIEW.md), preserving the graphite/lime assets and linking to
-the full guide. Publishing repository files does not establish that the catalog
-has saved this separate description or completed a new scan.
+The concise bilingual README is maintained in [OVERVIEW.md](OVERVIEW.md),
+preserving the graphite/lime assets and linking to the full guide. The Community
+editor exposes short and long descriptions, but no separate Overview field.
+The public Overview includes a README excerpt; its displayed content must be
+verified after the directory refreshes the repository. The long description
+controls the About text and does not replace the README excerpt.
 
 Live Obsidian testing of this new release, Windows/Linux/mobile testing, and
 live network capture remain outstanding. No personal notes were used.
@@ -59,9 +61,11 @@ WASM-среда вместо Asyncify; в `main.js` нет прямых `eval()`
 помощники Obsidian. Недоступность проверки на вредоносный код или проверки сети
 на стороне каталога не означает успешного прохождения этих проверок.
 
-Новый рейтинг может подтвердить только повторная проверка Community. Краткое
-двуязычное описание подготовлено в `OVERVIEW.md`; само наличие файла в GitHub
-не подтверждает сохранение отдельного Overview в кабинете каталога.
+Новый рейтинг может подтвердить только повторная проверка Community. Краткий
+двуязычный README поддерживается в `OVERVIEW.md`. В редакторе Community нет
+отдельного поля Overview: основная вкладка включает отрывок README, а Long
+description управляет текстом About. Результат нужно проверять на публичной
+странице после обновления данных каталога.
 
 ## Earlier source review
 
