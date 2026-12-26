@@ -7,8 +7,8 @@ Review date: 2026-12-26. Plugin assets: **0.3.1**. Python CLI: **0.2.3**.
 | Target | Evidence in this review | Limit |
 | --- | --- | --- |
 | macOS | 35 plugin tests, official lint, TypeScript and production build pass locally. All 35 tests also pass from a copied checkout with spaces and Cyrillic. 21 Python core tests pass. | Node/host fixtures, not a new live Obsidian session. |
-| Windows | Path conversion and test-runner portability fixed; Windows CI matrix configured. | New CI execution must succeed before recording Windows as validated. |
-| Linux | Ubuntu CI matrix configured; previous release CI was successful. | Previous CI does not validate this change. New CI result is recorded separately below. |
+| Windows | Plugin checks (35 tests, lint, types, build and committed assets) and Python core CI succeeded for `3bba163`. | Automated checks, not a live Obsidian session or full Python ML-stack validation. |
+| Linux | Plugin checks (35 tests, lint, types, build and committed assets) and Python core CI succeeded for `3bba163`. | Automated checks, not a live Obsidian session or full Python ML-stack validation. |
 | Android | Committed bundle evaluates without Node globals or native imports in a VM. Shared vault-path, settings and index tests pass. | No Android device/WebView execution, touch/keyboard layout, downloads, inference memory or suspension/resume test. |
 | iOS/iPadOS | Same browser-only bundle evaluation and shared logic checks. | No Safari/WKWebView execution or device inference. Older JavaScript engines are not certified. |
 
@@ -18,9 +18,10 @@ and rejects native imports and eager fetch calls. It does **not** call plugin
 lifecycle methods or perform inference. Other host tests use a fake local model.
 These are different checks; neither is a complete mobile test.
 
-CI results for this change: **not yet executed**. The workflow now contains
-three desktop plugin jobs and three Python core jobs. Merely configuring the
-matrix is not evidence that these jobs passed.
+CI for source commit `3bba16363d3e49e59c12e721b88d351a19fcf55a`:
+[run 51974823304](https://github.com/wersennyy/vaultmind/actions/runs/51974823304).
+Windows and Ubuntu plugin/core jobs succeeded. macOS jobs are still queued;
+local macOS checks succeeded. Merely configuring a matrix is not a passed result.
 
 ## Reproduced issue and fixes
 
@@ -107,8 +108,8 @@ removed from this pass at the user's request; no personal vault was opened.
 
 Локально прошли **35 тестов плагина**, линтер, типы и сборка, а также **21 тест
 ядра Python CLI**. Ошибка путей в тестах воспроизведена в каталоге с пробелами и
-кириллицей и исправлена. Добавлена матрица CI для Windows, Linux и macOS;
-результат её запуска нужно учитывать отдельно от локальной проверки.
+кириллицей и исправлена. Матрица CI для Windows и Linux прошла успешно для плагина и ядра CLI.
+Задания macOS пока стоят в очереди GitHub; локальные проверки Mac успешны.
 
 На мобильных устройствах подтверждена только возможность загрузить готовую
 сборку в VM без Node/Electron и без начала скачиваний. Android/iOS WebView,
