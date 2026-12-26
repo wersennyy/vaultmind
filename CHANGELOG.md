@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 (plugin, unreleased)
+## 0.4.0 (plugin)
 
 - Preview manual indexing using metadata only: eligible note count, source size, excluded folders and large-scope warnings.
 - Recheck file metadata and privacy settings before starting; cancel without reading note contents.
@@ -10,8 +10,7 @@
 - Add privacy, stale-preview, cancellation, literal-HTML and rendering regressions.
 
 Предпросмотр ручной индексации и понятные карточки поиска. Подсветка не
-обрабатывает HTML заметок. Это подготовка версии 0.4.0; опубликованный релиз
-0.3.1 и его тег не изменены.
+обрабатывает HTML заметок. Версия 0.4.0 сохраняет старый корректный индекс. Релиз 0.3.1 и его тег не изменены.
 
 ## 0.2.3 (Python CLI source update)
 

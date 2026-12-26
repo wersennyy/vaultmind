@@ -15,10 +15,11 @@ read matching excerpts, and open the relevant section of a note.
 
 - Local multilingual search with no AI account or API key.
 - Optional updates after note changes, with unchanged embeddings reused.
-- Folder exclusions, index status, and cancellable indexing.
-- English and Russian interface; keyboard navigation through results.
+- Indexing preview with note counts, source size, folder exclusions and cancellation.
+- English/Russian search cards with match labels, word highlights and keyboard navigation.
 
-**Start:** run **Update index**, then **Search notes** from the command palette.
+**Start:** run **Update index**, review the scope and select **Start indexing**.
+Then run **Search notes** from the command palette.
 Use **Settings → VaultMind Local Search** to choose language and folders.
 Automatic updates are off by default. Requires Obsidian 1.8.0 or newer.
 
@@ -37,11 +38,11 @@ sync or backups. Mobile behavior has not been verified.
 
 - Локальный мультиязычный поиск без аккаунта ИИ и API-ключа.
 - Обновление после изменений по желанию; готовые векторы используются повторно.
-- Исключения папок, состояние индекса и отмена индексации.
-- Русский и английский интерфейс; выбор результатов с клавиатуры.
+- Предпросмотр индексации: число заметок, размер, исключения папок и отмена.
+- Русский/английский интерфейс; метки совпадений, подсветка слов и выбор с клавиатуры.
 
-**Начало работы:** запустите **Обновить индекс**, затем **Поиск по заметкам**
-через палитру команд. Язык и папки выбираются в **Настройки → VaultMind Local Search**.
+**Начало работы:** запустите **Обновить индекс**, проверьте объём и нажмите
+**Начать индексацию**. Затем откройте **Поиск по заметкам** через палитру команд. Язык и папки выбираются в **Настройки → VaultMind Local Search**.
 Изначально автообновление выключено. Требуется Obsidian 1.8.0 или новее.
 
 При первом запуске скачиваются модель с Hugging Face (около 118 МБ и дополнительные

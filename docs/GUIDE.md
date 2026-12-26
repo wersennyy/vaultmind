@@ -458,7 +458,7 @@ unverified; `isDesktopOnly: false` is not a test result.
 совместимость пока не подтверждена.
 
 
-## 0.4.0 preview (unreleased) / Подготовка 0.4.0
+## 0.4.0: indexing preview and search cards / Предпросмотр и поиск
 
 Manual **Update index** now opens a scope preview. It lists eligible Markdown
 files, their known source size, excluded-folder note count and configured folder
@@ -495,4 +495,4 @@ change is unnecessary. The minimum Obsidian version remains 1.8.0.
 подсветку точных слов и контекст вокруг совпадения. Метки объясняют ранжирование,
 а не вероятность правильного ответа. HTML, ссылки и изображения заметок не
 исполняются и не загружаются. Запрос ограничен 1000 единицами UTF-16 до запуска
-модели. Старый корректный индекс сохраняется. Версия 0.4.0 пока не опубликована.
+модели. Старый корректный индекс сохраняется.
