@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1 (plugin)
+
+- Remove optional box-decoration-break declarations flagged by Community CSS compatibility checks.
+- Keep the 0.4.0 indexing preview, search cards, highlights and saved-index format.
+
+Удалены два необязательных CSS-свойства подсветки из предупреждения Community.
+Функциональность 0.4.0 и формат индекса сохранены.
+
 ## 0.4.0 (plugin)
 
 - Preview manual indexing using metadata only: eligible note count, source size, excluded folders and large-scope warnings.

@@ -152,8 +152,6 @@
   color: inherit;
   border-radius: 3px;
   padding: 0 1px;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
 }
 .vaultmind-search-modal .vaultmind-result-meta {
   display: flex;

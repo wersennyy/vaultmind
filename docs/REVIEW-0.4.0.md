@@ -4,6 +4,14 @@ Released 2026-12-26: [VaultMind Local Search 0.4.0](https://github.com/wersennyy
 Published 0.3.1 assets remain attached to their original tag. Minimum Obsidian
 version: 1.8.0. Python CLI remains 0.2.3. No dependencies or model/runtime pins changed.
 
+## CSS compatibility follow-up
+
+The preliminary 0.4.0 Community review reported one CSS warning for optional
+`box-decoration-break` and `-webkit-box-decoration-break` declarations. JavaScript
+lint did not cover this CSS compatibility check. Both declarations are removed
+in 0.4.1; the 0.4.0 tag/assets are retained. The corrected patch needs its own
+completed review; the earlier Pending snapshot below predates this finding.
+
 ## Publication verification
 
 Release commit: `f23e08828675299cc94418b8ae1cf5f03c72ed2c`. The
