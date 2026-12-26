@@ -11,7 +11,7 @@
 Requires Obsidian 1.8.0+. Note processing remains local; first use downloads public
 model/runtime files from Hugging Face and jsDelivr. The saved index contains
 plaintext excerpts and can be copied by sync/backups. Mobile remains unverified.
-See [validation and security scope](REVIEW-0.4.0.md).
+See [validation and security scope](https://github.com/wersennyy/vaultmind/blob/main/docs/REVIEW-0.4.0.md).
 
 ## Русский
 

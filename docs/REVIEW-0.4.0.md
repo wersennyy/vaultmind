@@ -51,7 +51,7 @@ requires the browser WASM runtime branch.
 - **21 Python core tests** pass locally; Python application source was not changed.
 - The newly built committed bundle passes browser-only and desktop-like VM loading without native module imports or eager network requests.
 - A browser layout harness generated from the real modal host fixture was checked in dark/light themes and at 390 px width: no page horizontal overflow; summary cards stack, paths truncate and controls wrap. The harness uses synthetic data and approximate host theme variables; it is not Obsidian or an Android/iOS device test.
-- CI for this change is recorded after pushing; a local pass does not imply a remote pass.
+- For source commit `59ebfb1a55263eac74df596a68e7e4d294901e17`, [CI run 51977128258](https://github.com/wersennyy/vaultmind/actions/runs/51977128258) passed all four Windows/Ubuntu plugin and Python-core jobs. Both macOS jobs were still queued at reporting time; local macOS checks above passed. The entire workflow is not marked completed while those jobs wait.
 
 No personal vault or user's Obsidian instance was opened. Live-app and packet
 capture work were excluded at the user's request. Real-device mobile behavior,
@@ -69,7 +69,8 @@ HTML и не загружает изображения заметок. Пров�
 устаревшие результаты, пустое хранилище, длинные запросы и вредоносная разметка.
 
 Локально прошли 57 тестов плагина, 21 Python-тест, официальный линтер, типы и
-сборка. Аудиты npm и OSV не нашли известных уязвимостей в проверенных зависимостях.
+сборка. CI на Windows и Linux успешно проверил плагин и ядро Python CLI;
+два задания macOS пока ожидают runner GitHub. Аудиты npm и OSV не нашли известных уязвимостей в проверенных зависимостях.
 Макет проверен в светлой/тёмной темах и на узкой ширине; это не подтверждает
 совместимость с реальным мобильным WebView. Версия 0.4.0 подготовлена в исходниках,
 публичный релиз и новый рейтинг Community пока не заявляются.
