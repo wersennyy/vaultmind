@@ -1,11 +1,13 @@
 # VaultMind review / Проверка VaultMind
 
-## 0.4.0 publication — 2026-12-26
+## 0.4.0 / 0.4.1 publication — 2026-12-26
 
 See [the feature and security review](REVIEW-0.4.0.md) for metadata-only indexing
 previews, text-only match highlighting, validation evidence and remaining limits.
-Version 0.4.0 is published on GitHub with verified asset hashes. Community review
-is Pending; the 0.3.1 records below are historical.
+Version 0.4.1 is the stable Latest GitHub release, with verified asset hashes.
+It fixes the CSS compatibility warning found in the preliminary 0.4.0 review.
+Community now lists Current version 0.4.1, with its automated Review Pending;
+the 0.3.1 records below are historical.
 
 ## Platform review — 2026-12-26
 

@@ -4,6 +4,32 @@ Released 2026-12-26: [VaultMind Local Search 0.4.0](https://github.com/wersennyy
 Published 0.3.1 assets remain attached to their original tag. Minimum Obsidian
 version: 1.8.0. Python CLI remains 0.2.3. No dependencies or model/runtime pins changed.
 
+## Corrected release 0.4.1
+
+[0.4.1](https://github.com/wersennyy/vaultmind/releases/tag/0.4.1) is the current
+stable Latest release, from commit `69af1a29b441c27acb701476b24cd4e58e3e8a0c`.
+[Release workflow 51978972944](https://github.com/wersennyy/vaultmind/actions/runs/51978972944)
+completed successfully and created
+[attestation 87154804](https://github.com/wersennyy/vaultmind/attestations/87154804).
+All 57 plugin tests, official lint, types and build passed again locally.
+The patch removes the two optional CSS declarations described below; JavaScript,
+model behavior, search-card layout and index schema remain unchanged.
+
+All three publicly downloaded patch assets matched the local build:
+
+| Asset | SHA-256 |
+| --- | --- |
+| `main.js` | `4798216b49700ddbe061798fbf57225e3fc90e6469e0e35dcb2312cad0566cfe` |
+| `manifest.json` | `8e89b538a2c6c45b9feb6dbc80e87790c57a3ea7931ae7a75db4267d7ad93237` |
+| `styles.css` | `469926812827b1477d8e9b6c8edf2ecf9a6802f471dbf1ce98e174a1fb07de03` |
+
+After the refresh cooldown, Community detected 0.4.1 and queued a scan for
+commit `69af1a2`. The public listing now shows **Current version 0.4.1** and
+the owner dashboard says the entry is live with automated review in progress.
+Review status at final verification: **Pending**, not a completed Passed score.
+Windows/Ubuntu plugin and Python-core CI jobs passed for this patch; the macOS
+jobs were still queued. The following 0.4.0 publication record is historical.
+
 ## CSS compatibility follow-up
 
 The preliminary 0.4.0 Community review reported one CSS warning for optional
