@@ -1,8 +1,34 @@
 # 0.4.0 feature and security review
 
-Source preparation: 2026-12-26. No release tag or public release was created.
+Released 2026-12-26: [VaultMind Local Search 0.4.0](https://github.com/wersennyy/vaultmind/releases/tag/0.4.0).
 Published 0.3.1 assets remain attached to their original tag. Minimum Obsidian
 version: 1.8.0. Python CLI remains 0.2.3. No dependencies or model/runtime pins changed.
+
+## Publication verification
+
+Release commit: `f23e08828675299cc94418b8ae1cf5f03c72ed2c`. The
+[release workflow](https://github.com/wersennyy/vaultmind/actions/runs/51978268659)
+completed successfully and created
+[artifact attestation 87153311](https://github.com/wersennyy/vaultmind/attestations/87153311).
+The release is public, stable and marked Latest. All three published assets were
+downloaded after publication and matched the local build byte-for-byte via SHA-256:
+
+| Asset | SHA-256 |
+| --- | --- |
+| `main.js` | `4798216b49700ddbe061798fbf57225e3fc90e6469e0e35dcb2312cad0566cfe` |
+| `manifest.json` | `214a1e4a9f7649fd0244c75cdb2c2544e485bb3c64e271ebea6de6a1bcbc417b` |
+| `styles.css` | `a2fad4c49cb2122fe4c2340edb20fe2bfc0f13f29bcb97e57dd50294beccef22` |
+
+The English/Russian Overview and the English About text were updated and verified
+on the public Community listing. Community detected manifest version 0.4.0 and
+queued review of commit `f23e088`; status at publication verification: **Pending**.
+The public Current version field still showed 0.3.1. Its existing Passed score
+must not be described as the completed 0.4.0 result.
+
+The release commit's desktop CI passed Windows/Ubuntu plugin checks and all three
+Python-core jobs. The macOS plugin job was still queued due to GitHub arm64 runner
+capacity; local macOS checks passed. The older source-preparation evidence below
+is retained with its original commit and scope.
 
 ## Changes and behavior
 
@@ -72,5 +98,6 @@ HTML и не загружает изображения заметок. Пров�
 сборка. CI на Windows и Linux успешно проверил плагин и ядро Python CLI;
 два задания macOS пока ожидают runner GitHub. Аудиты npm и OSV не нашли известных уязвимостей в проверенных зависимостях.
 Макет проверен в светлой/тёмной темах и на узкой ширине; это не подтверждает
-совместимость с реальным мобильным WebView. Версия 0.4.0 подготовлена в исходниках,
-публичный релиз и новый рейтинг Community пока не заявляются.
+совместимость с реальным мобильным WebView. Версия 0.4.0 опубликована на GitHub; три файла сверены по SHA-256.
+Обновлены Overview и About каталога. Review 0.4.0 пока Pending; прежний рейтинг
+Passed относится к 0.3.1, а не к новому завершённому сканированию.
