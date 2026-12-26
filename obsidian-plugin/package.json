@@ -1,6 +1,6 @@
 {
   "name": "vaultmind-obsidian-plugin",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "Obsidian interface for local semantic search in VaultMind",

@@ -1,5 +1,11 @@
 # VaultMind review / Проверка VaultMind
 
+## 0.4.0 preparation — 2026-12-26
+
+See [the feature and security review](REVIEW-0.4.0.md) for metadata-only indexing
+previews, text-only match highlighting, validation evidence and remaining limits.
+This source version is not a published release; the 0.3.1 records below are historical.
+
 ## Platform review — 2026-12-26
 
 See [PLATFORMS.md](PLATFORMS.md) for the current platform matrix, the reproduced

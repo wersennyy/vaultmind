@@ -2,8 +2,8 @@ import { env, pipeline } from "@huggingface/transformers";
 import { App } from "obsidian";
 import { chunkMarkdown, NoteChunk } from "./chunker";
 import { rankChunks, SearchResult } from "./ranking";
-import { isNotePath } from "./validation";
-import { isExcluded } from "./settings";
+import { isIndexablePath } from "./index-plan";
+import { MAX_QUERY_LENGTH } from "./matching";
 
 export const MODEL_ID = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
 export const MODEL_REVISION = "2c4055b";
@@ -112,11 +112,9 @@ export async function buildIndex(
 ): Promise<StoredIndex> {
   checkCancelled(options.signal);
   options.onStage?.("reading");
-  const configPrefix = `${app.vault.configDir}/`;
   const files = app.vault
     .getMarkdownFiles()
-    .filter((file) => isNotePath(file.path) && !file.path.startsWith(configPrefix)
-      && !isExcluded(file.path, options.excludedFolders ?? []))
+    .filter((file) => isIndexablePath(file.path, app.vault.configDir, options.excludedFolders ?? []))
     .sort((left, right) => left.path.localeCompare(right.path));
 
   const chunks: NoteChunk[] = [];
@@ -192,6 +190,7 @@ export async function searchIndex(
   query: string,
   limit = 5,
 ): Promise<SearchResult[]> {
+  if (!query.trim() || query.length > MAX_QUERY_LENGTH) throw new Error("Invalid query length.");
   const extractor = await getExtractor();
   const [queryVector] = await embedBatch(extractor, [query]);
 

@@ -1,0 +1,75 @@
+# 0.4.0 feature and security review
+
+Source preparation: 2026-12-26. No release tag or public release was created.
+Published 0.3.1 assets remain attached to their original tag. Minimum Obsidian
+version: 1.8.0. Python CLI remains 0.2.3. No dependencies or model/runtime pins changed.
+
+## Changes and behavior
+
+Manual entry points in commands, settings and the empty-search view open the
+same indexing preview. It enumerates metadata, not contents, and shows eligible
+file count, known source bytes, unknown-size count, excluded note count and
+configured excluded folders. The preview and indexer share the same eligibility
+predicate. Large-scope hints trigger at 1,000 eligible files or 20 MiB of known
+source data. These are advisory thresholds, not memory caps or time estimates.
+
+Start recomputes the plan, including file paths, sizes, modification times,
+exclusions and the plugin's change generation. A different snapshot requires a
+refreshed review and another click. Cancel, privacy recovery and unload cannot
+start work from a stale button. No eligible notes is a valid explicit operation:
+the UI warns that the saved index will become empty. Background indexing retains
+the existing opt-in behavior and has no new recurring confirmation dialog.
+
+Search cards retain the original score ordering, with deterministic lowercase
+word matching, and add exact-word evidence, a vault-relative path and contextual
+plain-text snippets. The two labels explain presence/absence of keyword evidence;
+they do not certify semantic relevance or report confidence. Generated chunk
+metadata is omitted from body evidence. Transient match evidence is not added to
+the stored schema-1 index and queries are not persisted by these features.
+
+## Security checks
+
+| Concern | Implementation and evidence |
+| --- | --- |
+| Reading or downloading before manual confirmation | Preview accepts metadata only. Host tests observe zero note reads, model calls and saves before confirmation and after cancellation. Existing opt-in background work is separate. |
+| Changed exclusions or replaced files | Start rechecks the signature; indexer still filters before reading. Tests cover equal-count file replacements, edits, exclusions and privacy recovery. Existing generation/cancellation guards remain. |
+| Executing note HTML, links or images | All pieces use Obsidian text helpers and `mark` text nodes. No HTML parser, Markdown renderer, `innerHTML`, link target or image URL is created from note text. Literal `<img ... onerror=...>` tests create no image/script/link nodes. |
+| Regex injection or excessive highlighting | Query strings are never compiled as regexes. Matching uses a fixed Unicode-word regex. UI and search API reject queries above 1,000 UTF-16 code units before inference. Snippet input is bounded to 8,000 characters after metadata removal, displayed text to 360, and title/heading display to 512. |
+| Misleading snippet or confidence display | Highlighting uses complete case-insensitive query words, preserving punctuation and Unicode. Tests cover Cyrillic, emoji boundaries, repeated terms, generated metadata and context beyond the start of an excerpt. No confidence percentage is displayed. |
+| Exclusion-name rendering | Folder entries are text, limited to ten visible entries and 200 characters each, with an omitted-count summary. Literal markup and list bounds are tested. |
+| Failure or stale UI | Tests cover metadata errors, unloaded plugins, missing/cleared indexes, empty-scope confirmation and privacy changes during search. Existing cancellation, failed-save and closed-search regressions remain. |
+
+Fresh dependency checks found **zero known npm advisories across 349 entries**
+and **no OSV matches for 72 locked Python packages**. This is a known-advisory
+check, not proof that dependencies or the application have no vulnerabilities.
+The production build still rejects generated `eval`/`new Function` code and
+requires the browser WASM runtime branch.
+
+## Validation
+
+- **57 plugin tests**, official Obsidian lint (zero warnings), TypeScript and production build pass locally.
+- **21 Python core tests** pass locally; Python application source was not changed.
+- The newly built committed bundle passes browser-only and desktop-like VM loading without native module imports or eager network requests.
+- A browser layout harness generated from the real modal host fixture was checked in dark/light themes and at 390 px width: no page horizontal overflow; summary cards stack, paths truncate and controls wrap. The harness uses synthetic data and approximate host theme variables; it is not Obsidian or an Android/iOS device test.
+- CI for this change is recorded after pushing; a local pass does not imply a remote pass.
+
+No personal vault or user's Obsidian instance was opened. Live-app and packet
+capture work were excluded at the user's request. Real-device mobile behavior,
+third-party theme variations, model peak RAM, uninterruptible individual WASM
+calls and third-party runtime/download trust remain limitations. The existing
+plaintext index may still be copied by sync/backups. This review does not promise
+absolute safety or erase the limitations of earlier reviews.
+
+## Русский
+
+Реализованы предпросмотр ручной индексации и понятные карточки поиска.
+Предпросмотр не читает заметки и не загружает модель; начало обработки требует
+подтверждения актуального объёма. Подсветка вставляет обычный текст, не исполняет
+HTML и не загружает изображения заметок. Проверены отмена, изменение исключений,
+устаревшие результаты, пустое хранилище, длинные запросы и вредоносная разметка.
+
+Локально прошли 57 тестов плагина, 21 Python-тест, официальный линтер, типы и
+сборка. Аудиты npm и OSV не нашли известных уязвимостей в проверенных зависимостях.
+Макет проверен в светлой/тёмной темах и на узкой ширине; это не подтверждает
+совместимость с реальным мобильным WebView. Версия 0.4.0 подготовлена в исходниках,
+публичный релиз и новый рейтинг Community пока не заявляются.

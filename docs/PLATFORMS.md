@@ -1,5 +1,8 @@
 # Platform validation / Проверка платформ
 
+This page records the 0.3.1 platform pass. For subsequent 0.4.0 source changes,
+see [the feature review](REVIEW-0.4.0.md).
+
 Review date: 2026-12-26. Plugin assets: **0.3.1**. Python CLI: **0.2.3**.
 
 ## Evidence and scope

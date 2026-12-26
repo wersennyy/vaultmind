@@ -1,7 +1,9 @@
 import type { NoteChunk } from "./chunker.ts";
+import { queryTerms } from "./matching.ts";
 
 export interface SearchResult extends NoteChunk {
   score: number;
+  matchedTerms?: string[];
 }
 
 export function rankChunks(
@@ -28,18 +30,19 @@ export function rankChunks(
       ),
     }))
     .sort((left, right) => right.score - left.score);
-  const terms = [...new Set(query.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])];
+  const terms = [...queryTerms(query)];
   if (!terms.length) return ranked.slice(0, limit);
 
   // Add exact-word evidence without drowning out multilingual semantic matches.
   // Scores remain ranking values, not confidence percentages.
-  const words = (value: string) => new Set(value.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+  const words = (value: string) => queryTerms(value);
   return ranked.map((result) => {
     const title = words(result.title);
     const section = words(result.section);
     const body = words(result.text.replace(/^\[[^\r\n]*\]\r?\n/, ""));
     const lexical = terms.reduce((sum, term) => sum +
       (title.has(term) ? 1 : section.has(term) ? 0.6 : body.has(term) ? 0.3 : 0), 0) / terms.length;
-    return { ...result, score: result.score + 0.25 * lexical };
+    const matchedTerms = terms.filter((term) => title.has(term) || section.has(term) || body.has(term));
+    return { ...result, matchedTerms, score: result.score + 0.25 * lexical };
   }).sort((left, right) => right.score - left.score).slice(0, limit);
 }

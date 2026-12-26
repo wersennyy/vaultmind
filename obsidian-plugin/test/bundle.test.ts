@@ -12,6 +12,7 @@ for (const desktop of [false, true]) {
     class Host {}
     const module = { exports: {} as { default?: unknown } };
     const imports: string[] = [];
+    let fetches = 0;
     const context: Record<string, unknown> = {
       module, exports: module.exports,
       require: (name: string) => {
@@ -21,7 +22,7 @@ for (const desktop of [false, true]) {
       },
       URL, TextEncoder, TextDecoder, AbortController, WebAssembly,
       setTimeout, clearTimeout,
-      fetch: () => { throw new Error("Bundle evaluation must not start downloads"); },
+      fetch: () => { fetches++; throw new Error("Bundle evaluation must not start downloads"); },
     };
     if (desktop) context.process = { release: { name: "node" } };
     context.window = context;
@@ -30,5 +31,6 @@ for (const desktop of [false, true]) {
     assert.ok(imports.includes("obsidian"));
     assert.equal("Buffer" in context, false);
     assert.equal("process" in context, desktop);
+    assert.equal(fetches, 0, "even a caught fetch failure counts as an eager download attempt");
   });
 }

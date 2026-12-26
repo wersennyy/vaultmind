@@ -456,3 +456,43 @@ unverified; `isDesktopOnly: false` is not a test result.
 описаны в [отчёте о платформах](PLATFORMS.md). Тесты Node/VM не подтверждают
 работу WebView Obsidian, достаточность памяти и скорость на телефоне. Мобильная
 совместимость пока не подтверждена.
+
+
+## 0.4.0 preview (unreleased) / Подготовка 0.4.0
+
+Manual **Update index** now opens a scope preview. It lists eligible Markdown
+files, their known source size, excluded-folder note count and configured folder
+exclusions. Other rejected paths are counted separately. Unknown file sizes are
+shown explicitly; source size is not a RAM or saved-index estimate. A warning
+appears at 1,000 files or 20 MiB of known source data. Review the scope and select
+**Start indexing**, or **Cancel**. No note contents are read and no model is
+loaded by the preview. If metadata, note-change events or exclusions change
+before confirmation, the preview refreshes and requires another confirmation.
+An empty scope clearly warns that starting replaces the saved index with an
+empty one. Existing opt-in automatic updates continue without a manual preview.
+
+Search cards show the note path and a **Keywords + meaning** or **By meaning**
+label. The former means that exact query words occur in the selected passage,
+title or heading; the latter means there is no such keyword evidence. These are
+ranking signals, not confidence percentages or guarantees of relevance. Exact
+visible words are highlighted without rendering note HTML or loading note links
+and images. Longer excerpts are centered around the first exact match when
+possible. Queries are limited to 1,000 UTF-16 code units before model inference.
+Existing valid schema-1 indexes are retained; reindexing solely for this UI
+change is unnecessary. The minimum Obsidian version remains 1.8.0.
+
+В **0.4.0** команда **Обновить индекс** сначала показывает объём: число
+подходящих Markdown-файлов, известный размер исходных заметок, количество
+исключённых заметок и список исключённых папок. Неизвестные размеры указаны
+отдельно. Это размер исходных файлов, а не оценка памяти или готового индекса.
+Предупреждение появляется от 1000 файлов или 20 МиБ. Выберите **Начать
+индексацию** или **Отмена**. Сам предпросмотр не читает содержимое заметок и не
+загружает модель. При изменении файлов или исключений данные обновятся и
+потребуют повторного подтверждения. Для пустого объёма показано предупреждение
+об очистке прежних фрагментов. Ранее включённые автообновления работают как прежде.
+
+Карточки поиска показывают путь, метку **Слова + смысл** или **По смыслу**,
+подсветку точных слов и контекст вокруг совпадения. Метки объясняют ранжирование,
+а не вероятность правильного ответа. HTML, ссылки и изображения заметок не
+исполняются и не загружаются. Запрос ограничен 1000 единицами UTF-16 до запуска
+модели. Старый корректный индекс сохраняется. Версия 0.4.0 пока не опубликована.

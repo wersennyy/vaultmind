@@ -45,3 +45,12 @@ test("hybrid ranking helps exact technical titles while preserving semantic matc
   assert.equal(rankChunks([exact, related], [1, 0], 2, "docker docker")[0].score,
     rankChunks([exact, related], [1, 0], 2, "docker")[0].score);
 });
+
+test("keyword evidence describes exact words and ignores generated chunk metadata", () => {
+  const a = { ...chunk("Docker", [1, 0]), text: "[Docker > Topic]\nContainer recipes" };
+  const b = { ...chunk("Other", [1, 0]), text: "[Docker > Topic]\nUnrelated text" };
+  const results = rankChunks([a, b], [1, 0], 2, "docker docker");
+  assert.deepEqual(results[0].matchedTerms, ["docker"]);
+  assert.deepEqual(results[1].matchedTerms, []);
+  assert.deepEqual(rankChunks([a], [1, 0], 1, "dockers")[0].matchedTerms, []);
+});

@@ -1,6 +1,18 @@
 import type { Language } from "./settings.ts";
 
 const en = {
+  previewTitle: "Review indexing",
+  previewHint: "Review the scope before starting. This preview uses file metadata only; it does not read note contents or load the model.",
+  previewNotes: "Notes to process", sourceSize: "Note source size", previewExcluded: "Excluded by folder",
+  unknownSizes: "Notes with unknown size", previewSkipped: "Other skipped paths",
+  noExclusions: "No folders excluded.", moreFolders: "More folders",
+  previewEmpty: "No eligible notes. Starting will save an empty index and remove previously saved excerpts. The model will not be loaded.",
+  largeVault: "Large scope: at least 1,000 notes or 20 MiB of source text. Indexing can take time and use considerably more memory than the source size, especially on phones.",
+  previewChanged: "Files or exclusions changed. Review the refreshed scope and select Start indexing again.",
+  previewFailed: "Could not read file metadata. Close this window and try again.",
+  startIndex: "Start indexing", keywordMatch: "Keywords + meaning", semanticMatch: "By meaning",
+  matchHint: "Labels describe ranking signals, not confidence. Highlighted words are exact query-word matches.",
+  queryTooLong: "Use a query of at most 1,000 characters.",
   search: "Search notes", index: "Update index", clear: "Clear index", cancel: "Cancel",
   placeholder: "What would you like to find?", find: "Search", searching: "Searching…",
   welcome: "Ask a question or enter a phrase to find notes by meaning or keywords.",
@@ -30,6 +42,18 @@ const en = {
 };
 export type Message = keyof typeof en;
 const ru: Record<Message, string> = {
+  previewTitle: "Перед индексацией",
+  previewHint: "Проверьте объём перед запуском. Предпросмотр использует только метаданные файлов: не читает содержимое заметок и не загружает модель.",
+  previewNotes: "Заметок к обработке", sourceSize: "Размер исходных заметок", previewExcluded: "Исключено по папкам",
+  unknownSizes: "Заметок с неизвестным размером", previewSkipped: "Других пропущенных путей",
+  noExclusions: "Исключённых папок нет.", moreFolders: "Других папок",
+  previewEmpty: "Подходящих заметок нет. Запуск сохранит пустой индекс и удалит прежние сохранённые фрагменты. Модель не будет загружена.",
+  largeVault: "Большой объём: от 1000 заметок или 20 МиБ исходного текста. Индексация может занять время и потребовать значительно больше памяти, особенно на телефоне.",
+  previewChanged: "Файлы или исключения изменились. Проверьте обновлённые данные и снова нажмите «Начать индексацию».",
+  previewFailed: "Не удалось прочитать метаданные файлов. Закройте окно и повторите попытку.",
+  startIndex: "Начать индексацию", keywordMatch: "Слова + смысл", semanticMatch: "По смыслу",
+  matchHint: "Метки показывают способ ранжирования, а не уверенность. Подсветка отмечает точные совпадения слов запроса.",
+  queryTooLong: "Используйте запрос длиной не более 1000 символов.",
   search: "Поиск по заметкам", index: "Обновить индекс", clear: "Очистить индекс", cancel: "Отмена",
   placeholder: "Что найти в заметках?", find: "Найти", searching: "Ищу…",
   welcome: "Введите вопрос или фразу — поиск найдёт заметки по смыслу и ключевым словам.",

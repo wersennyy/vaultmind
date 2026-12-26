@@ -26,3 +26,19 @@ test("results keep the highest-ranked passage per note with a stable limit", () 
   assert.equal(selected[0].score, 1);
   assert.throws(() => distinctNotes([], 0), RangeError);
 });
+
+test("long excerpts show context around an exact match instead of only the beginning", () => {
+  const text = "[Note > Topic]\n" + "before ".repeat(90) + "Docker runs containers. " + "after ".repeat(50);
+  const preview = resultPreview(text, 120, "docker");
+  assert.ok(preview.includes("Docker runs containers"));
+  assert.ok(preview.startsWith("…") && preview.endsWith("…"));
+  assert.ok(preview.length <= 122);
+  assert.throws(() => resultPreview(text, 0), RangeError);
+  assert.throws(() => resultPreview(text, Infinity), RangeError);
+});
+
+test("preview truncation never leaves half of an emoji surrogate pair", () => {
+  const text = "[Note > Topic]\nabc📝 rest";
+  const preview = resultPreview(text, 4);
+  assert.equal(preview, "abc…");
+});

@@ -145,3 +145,96 @@
   .modal.vaultmind-search-modal { width: calc(100vw - 20px); max-width: calc(100vw - 20px); }
   .vaultmind-search-modal button.vaultmind-result { padding: 12px; }
 }
+
+/* Exact words remain text nodes. The theme supplies the accent and contrast. */
+.vaultmind-search-modal mark.vaultmind-highlight {
+  background: var(--text-highlight-bg);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.vaultmind-search-modal .vaultmind-result-meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  min-width: 0;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+.vaultmind-search-modal .vaultmind-match-kind {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  padding: 1px 6px;
+  flex-shrink: 0;
+  font-weight: var(--font-medium);
+}
+.vaultmind-search-modal .vaultmind-result-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.modal.vaultmind-index-preview-modal {
+  width: min(620px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+}
+.vaultmind-index-preview-modal .modal-content {
+  overflow-y: auto;
+  max-height: 75vh;
+}
+.vaultmind-index-preview-modal .vaultmind-preview-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+.vaultmind-index-preview-modal .vaultmind-preview-stat {
+  padding: 14px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  background: var(--background-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.vaultmind-index-preview-modal .vaultmind-preview-value {
+  font-size: var(--font-ui-large);
+  font-weight: var(--font-semibold);
+  color: var(--text-normal);
+}
+.vaultmind-index-preview-modal .vaultmind-preview-label,
+.vaultmind-index-preview-modal .vaultmind-search-message {
+  font-size: var(--font-ui-small);
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.vaultmind-index-preview-modal .vaultmind-preview-folders {
+  max-height: 140px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  font-size: var(--font-ui-small);
+  line-height: 1.7;
+}
+.vaultmind-index-preview-modal .vaultmind-preview-warning {
+  border-left: 3px solid var(--interactive-accent);
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--background-secondary);
+  font-size: var(--font-ui-small);
+  line-height: 1.6;
+}
+.vaultmind-index-preview-modal .vaultmind-preview-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+@media (max-width: 480px) {
+  .vaultmind-index-preview-modal .vaultmind-preview-stats { grid-template-columns: 1fr; }
+  .vaultmind-index-preview-modal .vaultmind-preview-stat { padding: 10px 12px; }
+}

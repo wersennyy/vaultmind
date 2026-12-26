@@ -1,14 +1,24 @@
 import { getLanguage, Modal, normalizePath, Notice, Plugin, PluginSettingTab, requireApiVersion, Setting, TFile } from "obsidian";
 import type { TAbstractFile } from "obsidian";
-import { isNotePath, isStoredIndex } from "./validation";
+import { isStoredIndex } from "./validation";
 import { distinctNotes, resultPreview } from "./presentation";
 import { buildIndex, MODEL_ID, MODEL_REVISION, searchIndex } from "./indexer";
 import type { SearchResult, StoredIndex } from "./indexer";
 import { chunkMarkdown } from "./chunker";
-import { DEFAULT_SETTINGS, isExcluded, parseExcludedFolders, readSettings } from "./settings";
+import { DEFAULT_SETTINGS, parseExcludedFolders, readSettings } from "./settings";
 import type { VaultMindSettings } from "./settings";
 import { resolveLanguage, translate } from "./i18n";
 import type { Message } from "./i18n";
+import { createIndexPlan, formatSourceSize, isIndexablePath } from "./index-plan";
+import type { IndexPlan } from "./index-plan";
+import { highlightParts, MAX_QUERY_LENGTH } from "./matching";
+
+function renderHighlighted(element: HTMLElement, text: string, query: string): void {
+  for (const part of highlightParts(text, query)) {
+    if (part.matched) element.createEl("mark", { cls: "vaultmind-highlight", text: part.text });
+    else element.createSpan({ text: part.text });
+  }
+}
 
 class SearchModal extends Modal {
   private closed = false;
@@ -24,8 +34,10 @@ class SearchModal extends Modal {
     const input = form.createEl("input", { type: "search", placeholder: t("placeholder") });
     input.setAttribute("aria-label", t("search"));
     input.addClass("vaultmind-search-input");
+    input.maxLength = MAX_QUERY_LENGTH;
     const submit = form.createEl("button", { text: t("find"), cls: "vaultmind-search-submit" });
     submit.type = "submit";
+    this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: t("matchHint") });
     const resultsEl = this.contentEl.createDiv({ cls: "vaultmind-results" });
     resultsEl.setAttribute("aria-live", "polite");
     resultsEl.createEl("p", {
@@ -34,7 +46,7 @@ class SearchModal extends Modal {
     if (!this.plugin.index) {
       resultsEl.createEl("p", { cls: "vaultmind-search-message", text: t("modelConsent") });
       const indexButton = resultsEl.createEl("button", { text: t("index") });
-      indexButton.addEventListener("click", () => { this.close(); void this.plugin.updateIndex(true); });
+      indexButton.addEventListener("click", () => { this.close(); this.plugin.requestIndexUpdate(); });
     } else if (this.plugin.dirty) {
       resultsEl.createEl("p", { cls: "vaultmind-search-message", text: t("stale") });
     }
@@ -42,6 +54,7 @@ class SearchModal extends Modal {
       event.preventDefault();
       const query = input.value.trim();
       if (!query || submit.disabled) return;
+      if (query.length > MAX_QUERY_LENGTH) { new Notice(t("queryTooLong")); return; }
       const index = this.plugin.index;
       if (!index) { new Notice(t("noIndex")); return; }
       if (!index.chunks.length) {
@@ -72,11 +85,14 @@ class SearchModal extends Modal {
           const button = resultsEl.createEl("button", {
             cls: "vaultmind-result", attr: { type: "button", "aria-label": `${t("open")}: ${result.title}` },
           });
-          button.createSpan({ cls: "vaultmind-result-title", text: result.title });
+          renderHighlighted(button.createSpan({ cls: "vaultmind-result-title" }), result.title.slice(0, 512), query);
+          const meta = button.createSpan({ cls: "vaultmind-result-meta" });
+          meta.createSpan({ cls: "vaultmind-match-kind", text: t(result.matchedTerms?.length ? "keywordMatch" : "semanticMatch") });
+          meta.createSpan({ cls: "vaultmind-result-path", text: result.path });
           if (result.section && result.section !== "Основное") {
-            button.createSpan({ cls: "vaultmind-result-section", text: result.section });
+            renderHighlighted(button.createSpan({ cls: "vaultmind-result-section" }), result.section.slice(0, 512), query);
           }
-          button.createSpan({ cls: "vaultmind-result-preview", text: resultPreview(result.text) });
+          renderHighlighted(button.createSpan({ cls: "vaultmind-result-preview" }), resultPreview(result.text, 360, query), query);
           button.addEventListener("click", () => { void this.openResult(result); });
         }
       }).catch(() => {
@@ -121,6 +137,68 @@ class SearchModal extends Modal {
   }
 
   onClose(): void { this.closed = true; this.contentEl.empty(); }
+}
+
+class IndexPreviewModal extends Modal {
+  private plan!: IndexPlan;
+  private closed = false;
+  constructor(private readonly plugin: VaultMindPlugin, private readonly released: () => void) { super(plugin.app); }
+  onOpen(): void {
+    this.closed = false;
+    this.modalEl.addClass("vaultmind-index-preview-modal");
+    this.setTitle(this.plugin.t("previewTitle"));
+    this.render(false);
+  }
+  private render(changed: boolean): void {
+    const t = (key: Message) => this.plugin.t(key);
+    this.contentEl.empty();
+    try { this.plan = this.plugin.indexPlan(); }
+    catch {
+      this.contentEl.createEl("p", { text: t("previewFailed") });
+      this.contentEl.createEl("button", { text: t("cancel") }).addEventListener("click", () => this.close());
+      return;
+    }
+    if (changed) this.contentEl.createEl("p", { cls: "vaultmind-preview-warning", text: t("previewChanged"), attr: { role: "status" } });
+    this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: t("previewHint") });
+    const stats = this.contentEl.createDiv({ cls: "vaultmind-preview-stats" });
+    for (const [label, value] of [
+      [t("previewNotes"), String(this.plan.notes)],
+      [t("sourceSize"), `${this.plan.unknownSizes ? "≥ " : ""}${formatSourceSize(this.plan.bytes)}`],
+      [t("previewExcluded"), String(this.plan.excluded)],
+    ]) {
+      const card = stats.createDiv({ cls: "vaultmind-preview-stat" });
+      card.createSpan({ cls: "vaultmind-preview-value", text: value });
+      card.createSpan({ cls: "vaultmind-preview-label", text: label });
+    }
+    if (this.plan.unknownSizes) this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: `${t("unknownSizes")}: ${this.plan.unknownSizes}` });
+    if (this.plan.skipped) this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: `${t("previewSkipped")}: ${this.plan.skipped}` });
+    this.contentEl.createEl("h3", { text: t("excluded") });
+    if (this.plan.folders.length) {
+      const list = this.contentEl.createEl("ul", { cls: "vaultmind-preview-folders" });
+      for (const folder of this.plan.folders.slice(0, 10)) list.createEl("li", { text: folder.length > 200 ? `${folder.slice(0, 200)}…` : folder });
+      if (this.plan.folders.length > 10) list.createEl("li", { text: `${t("moreFolders")}: ${this.plan.folders.length - 10}` });
+    } else this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: t("noExclusions") });
+    if (!this.plan.notes) this.contentEl.createEl("p", { cls: "vaultmind-preview-warning", text: t("previewEmpty") });
+    if (this.plan.large) this.contentEl.createEl("p", { cls: "vaultmind-preview-warning", text: t("largeVault") });
+    this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: t("modelConsent") });
+    this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: t("privacy") });
+    const actions = this.contentEl.createDiv({ cls: "vaultmind-preview-actions" });
+    const cancel = actions.createEl("button", { text: t("cancel"), attr: { type: "button" } });
+    cancel.addEventListener("click", () => this.close());
+    const start = actions.createEl("button", { cls: "mod-cta", text: t("startIndex"), attr: { type: "button" } });
+    start.addEventListener("click", () => {
+      if (this.closed) return;
+      if (this.plugin.settings.privacyResetRequired) { this.close(); new Notice(t("privacyResetRequired")); return; }
+      if (this.plugin.busy) { new Notice(t("busy")); return; }
+      try {
+        if (this.plugin.indexPlan().signature !== this.plan.signature) { this.render(true); return; }
+      } catch { new Notice(t("previewFailed")); return; }
+      this.close();
+      void this.plugin.updateIndex(true);
+    });
+    cancel.focus();
+  }
+  onClose(): void { this.closed = true; this.contentEl.empty(); this.released(); }
 }
 
 class IndexModal extends Modal {
@@ -215,7 +293,7 @@ class VaultMindSettingsTab extends PluginSettingTab {
       } },
       { name: t("status"), desc: this.plugin.status(), render: (setting) => {
         setting.addButton((button) => button.setButtonText(t("index")).setDisabled(this.plugin.busy)
-          .onClick(() => { void this.plugin.updateIndex(true).then(() => this.refresh()); }));
+          .onClick(() => { this.plugin.requestIndexUpdate(); }));
       } },
       { name: t("clear"), desc: t("clearHint"), render: (setting) => {
         setting.addButton((button) => button.setButtonText(t("clear")).onClick(() => new ClearModal(this.plugin).open()));
@@ -237,14 +315,14 @@ export default class VaultMindPlugin extends Plugin {
   private unloaded = false;
   private generation = 0;
   private commandsReady = false;
+  private preview: IndexPreviewModal | null = null;
   get busy(): boolean { return this.controller !== null; }
   t(key: Message): string {
     const appLanguage = requireApiVersion("1.8.7") ? getLanguage() : "en";
     return translate(resolveLanguage(this.settings.language, appLanguage), key);
   }
   isEligible(path: string): boolean {
-    return !this.settings.privacyResetRequired && isNotePath(path) && !path.startsWith(`${this.app.vault.configDir}/`)
-      && !isExcluded(path, this.settings.excludedFolders);
+    return !this.settings.privacyResetRequired && isIndexablePath(path, this.app.vault.configDir, this.settings.excludedFolders);
   }
   status(): string {
     if (this.busy) return this.t("busy");
@@ -285,7 +363,7 @@ export default class VaultMindPlugin extends Plugin {
   refreshCommands(): void {
     if (this.commandsReady) for (const id of ["search-notes", "index-notes", "clear-index"]) this.removeCommand(id);
     this.addCommand({ id: "search-notes", name: this.t("search"), callback: () => new SearchModal(this).open() });
-    this.addCommand({ id: "index-notes", name: this.t("index"), callback: () => void this.updateIndex(true) });
+    this.addCommand({ id: "index-notes", name: this.t("index"), callback: () => this.requestIndexUpdate() });
     this.addCommand({ id: "clear-index", name: this.t("clear"), callback: () => new ClearModal(this).open() });
     this.commandsReady = true;
   }
@@ -342,6 +420,17 @@ export default class VaultMindPlugin extends Plugin {
     this.configureAutoUpdate();
     try { await this.persist(); new Notice(this.t("cleared")); }
     catch { new Notice(this.t("saveFailed")); }
+  }
+  indexPlan(): IndexPlan {
+    const plan = createIndexPlan(this.app.vault.getMarkdownFiles(), this.app.vault.configDir, this.settings.excludedFolders);
+    return { ...plan, signature: JSON.stringify([plan.signature, this.generation]) };
+  }
+  requestIndexUpdate(): void {
+    if (this.busy || this.unloaded || this.preview) return;
+    if (this.settings.privacyResetRequired) { new Notice(this.t("privacyResetRequired"), 10000); return; }
+    const preview = new IndexPreviewModal(this, () => { if (this.preview === preview) this.preview = null; });
+    this.preview = preview;
+    preview.open();
   }
   async updateIndex(manual: boolean): Promise<void> {
     if (this.busy || this.unloaded) return;
@@ -405,6 +494,7 @@ export default class VaultMindPlugin extends Plugin {
   }
   onunload(): void {
     this.unloaded = true;
+    this.preview?.close();
     this.controller?.abort();
     if (this.timer !== undefined) window.clearTimeout(this.timer);
   }

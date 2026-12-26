@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0 (plugin, unreleased)
+
+- Preview manual indexing using metadata only: eligible note count, source size, excluded folders and large-scope warnings.
+- Recheck file metadata and privacy settings before starting; cancel without reading note contents.
+- Explain search ranking signals, show vault-relative paths, highlight exact query words as text and center long excerpts on a match.
+- Add English/Russian copy, scoped theme-aware styles and narrow-screen layout.
+- Bound queries to 1,000 characters before inference; retain schema-1 index compatibility.
+- Add privacy, stale-preview, cancellation, literal-HTML and rendering regressions.
+
+Предпросмотр ручной индексации и понятные карточки поиска. Подсветка не
+обрабатывает HTML заметок. Это подготовка версии 0.4.0; опубликованный релиз
+0.3.1 и его тег не изменены.
+
 ## 0.2.3 (Python CLI source update)
 
 - Neutralize terminal control sequences in note text, paths and errors.

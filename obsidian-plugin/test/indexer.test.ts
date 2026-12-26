@@ -130,3 +130,11 @@ test("incompatible model revisions never reuse saved vectors", async () => {
   await api.buildIndex(app, undefined, { previous: first, changedPaths: new Set() });
   assert.equal(state.texts.flat().length, 1);
 });
+
+test("invalid search lengths are rejected before the model is loaded", async () => {
+  const { api, state } = await loadIndexer();
+  for (const query of [" ", "x".repeat(1001)]) {
+    await assert.rejects(() => api.searchIndex({ chunks: [] }, query), /query length/);
+  }
+  assert.equal(state.loads.length, 0);
+});

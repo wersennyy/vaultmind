@@ -39,7 +39,7 @@ class Element {
 }
 
 async function fixture(saved: unknown = null, version = "1.16.0") {
-  const state: any = { saved, version, settingsTabs: [], rows: [], languageReads: 0, saves: [], notices: [], texts: [], timers: new Map(), nextTimer: 0,
+  const state: any = { saved, version, settingsTabs: [], rows: [], reads: [], languageReads: 0, saves: [], notices: [], texts: [], timers: new Map(), nextTimer: 0,
     handlers: new Map(), modelHook: null, failSave: false, modals: [], opened: [],
     createElement: (tag: string) => new Element(tag) };
   const output = await build({
@@ -135,7 +135,7 @@ async function fixture(saved: unknown = null, version = "1.16.0") {
     configDir: ".obsidian",
     getMarkdownFiles: () => [...files.values()],
     getFileByPath: (path: string) => files.get(path),
-    cachedRead: async (file: { path: string }) => notes.get(file.path),
+    cachedRead: async (file: { path: string }) => { state.reads.push(file.path); return notes.get(file.path); },
     on: (event: string, handler: (...args: any[]) => void) => { state.handlers.set(event, handler); return {}; },
   }, workspace: { onLayoutReady: (callback: () => void) => callback(),
     getLeaf: () => ({ openFile: async (file: unknown, options: unknown) => { state.opened.push({ file, options }); } }),
@@ -241,7 +241,7 @@ test("real search modal supports keyboard focus and opens the heading in the cur
   await new Promise((resolve) => setImmediate(resolve));
   const buttons = modal.contentEl.querySelectorAll();
   assert.equal(buttons.length, 2);
-  assert.equal(buttons[0].children[0].text, "A");
+  assert.equal(buttons[0].children[0].all().map((element: Element) => element.text).join(""), "A");
   modal.contentEl.handlers.get("keydown")({ key: "ArrowDown", preventDefault() {} });
   assert.equal(modal.contentEl.doc.activeElement, buttons[0]);
   modal.contentEl.handlers.get("keydown")({ key: "ArrowUp", preventDefault() {} });
@@ -318,4 +318,192 @@ test("modern settings definitions are searchable and exclusions apply through th
   assert.equal(plugin.index.chunks[0].path, "B.md");
   state.rows.find((row: any) => row.name === "Language").controls[0].change("ru");
   assert.ok(tab.getSettingDefinitions().some((row: any) => row.name === "Исключённые папки"));
+});
+
+const textOf = (element: Element): string => element.text + element.children.map(textOf).join("");
+const buttonNamed = (modal: any, text: string): Element => {
+  const button = modal.contentEl.all().find((element: Element) => element.tag === "button" && element.text === text);
+  assert.ok(button, `Missing button: ${text}`);
+  return button;
+};
+const settleIndex = async (plugin: any) => {
+  while (plugin.busy) await new Promise((resolve) => setImmediate(resolve));
+};
+
+test("manual preview reads metadata only; cancel and a stale button cannot start work", async () => {
+  const { plugin, state } = await fixture();
+  state.commands.get("index-notes").callback();
+  const preview = state.modals.at(-1);
+  const start = buttonNamed(preview, "Start indexing");
+  assert.match(textOf(preview.contentEl), /Notes to process/);
+  plugin.requestIndexUpdate();
+  assert.equal(state.modals.length, 1, "duplicate preview requests must reuse the pending decision");
+  assert.equal(state.reads.length, 0);
+  assert.equal(state.texts.length, 0);
+  assert.equal(state.saves.length, 0);
+  buttonNamed(preview, "Cancel").handlers.get("click")!({});
+  start.handlers.get("click")!({});
+  await settleIndex(plugin);
+  assert.equal(state.reads.length, 0);
+  assert.equal(state.saves.length, 0);
+  plugin.requestIndexUpdate();
+  assert.equal(state.modals.length, 2);
+});
+
+test("confirmed preview indexes eligible notes and never reads an excluded file", async () => {
+  const { plugin, state, files } = await fixture({ settings: { excludedFolders: ["B.md"] } });
+  files.get("A.md").stat = { size: 2048, mtime: 1 };
+  plugin.requestIndexUpdate();
+  const preview = state.modals.at(-1);
+  assert.match(textOf(preview.contentEl), /2.0 KiB/);
+  assert.match(textOf(preview.contentEl), /B.md/);
+  assert.equal(state.reads.length, 0);
+  buttonNamed(preview, "Start indexing").handlers.get("click")!({});
+  await settleIndex(plugin);
+  assert.deepEqual(state.reads, ["A.md"]);
+  assert.equal(plugin.index.chunks.length, 1);
+  assert.equal(state.saves.length, 1);
+});
+
+test("changing scope at the same note count requires a refreshed preview before starting", async () => {
+  const { plugin, state, files, edit } = await fixture();
+  plugin.requestIndexUpdate();
+  const preview = state.modals.at(-1);
+  files.delete("A.md");
+  edit("C.md", "Replacement synthetic note");
+  buttonNamed(preview, "Start indexing").handlers.get("click")!({});
+  assert.equal(state.reads.length, 0);
+  assert.match(textOf(preview.contentEl), /Files or exclusions changed/);
+  buttonNamed(preview, "Start indexing").handlers.get("click")!({});
+  await settleIndex(plugin);
+  assert.deepEqual(state.reads, ["B.md", "C.md"]);
+});
+
+test("an edit or exclusion change invalidates a preview without leaking note contents", async () => {
+  const { plugin, state, edit } = await fixture();
+  plugin.requestIndexUpdate();
+  const preview = state.modals.at(-1);
+  edit("A.md", "NEVER-SHOW-BODY-IN-PREVIEW");
+  buttonNamed(preview, "Start indexing").handlers.get("click")!({});
+  assert.match(textOf(preview.contentEl), /Files or exclusions changed/);
+  assert.ok(!textOf(preview.contentEl).includes("NEVER-SHOW-BODY-IN-PREVIEW"));
+  plugin.setExcludedFolders(["A.md"]);
+  buttonNamed(preview, "Start indexing").handlers.get("click")!({});
+  assert.equal(state.reads.length, 0);
+  buttonNamed(preview, "Start indexing").handlers.get("click")!({});
+  await settleIndex(plugin);
+  assert.deepEqual(state.reads, ["B.md"]);
+});
+
+test("privacy lock and plugin unload prevent a pending preview from starting", async () => {
+  for (const unload of [false, true]) {
+    const { plugin, state } = await fixture();
+    plugin.requestIndexUpdate();
+    const preview = state.modals.at(-1);
+    const start = buttonNamed(preview, "Start indexing");
+    if (unload) plugin.onunload();
+    else plugin.settings.privacyResetRequired = true;
+    start.handlers.get("click")!({});
+    await settleIndex(plugin);
+    assert.equal(state.reads.length, 0);
+    assert.equal(state.texts.length, 0);
+  }
+});
+
+test("metadata errors show a dismissible failure and never begin indexing", async () => {
+  const { plugin, state } = await fixture();
+  plugin.app.vault.getMarkdownFiles = () => { throw new Error("Unavailable metadata"); };
+  plugin.requestIndexUpdate();
+  const preview = state.modals.at(-1);
+  assert.match(textOf(preview.contentEl), /Could not read file metadata/);
+  buttonNamed(preview, "Cancel").handlers.get("click")!({});
+  assert.equal(state.reads.length, 0);
+});
+
+test("settings and the empty-search shortcut both open a preview rather than indexing", async () => {
+  const first = await fixture();
+  first.state.settingsTabs[0].update();
+  first.state.rows.find((row: any) => row.name === "Index status").controls[0].click();
+  buttonNamed(first.state.modals.at(-1), "Start indexing");
+  assert.equal(first.state.reads.length, 0);
+  const second = await fixture();
+  second.state.commands.get("search-notes").callback();
+  buttonNamed(second.state.modals.at(-1), "Update index").handlers.get("click")!({});
+  buttonNamed(second.state.modals.at(-1), "Start indexing");
+  assert.equal(second.state.reads.length, 0);
+});
+
+test("search cards show ranking signals and highlight literal text without creating note HTML", async () => {
+  const { plugin, state, edit } = await fixture();
+  edit("A.md", '# Topic\n\n<img src=x onerror="alert(1)"> Literal content');
+  await plugin.updateIndex(false);
+  state.commands.get("search-notes").callback();
+  const modal = state.modals.at(-1);
+  const input = modal.contentEl.all().find((element: Element) => element.tag === "input");
+  input.value = "img";
+  modal.contentEl.all().find((element: Element) => element.tag === "form").handlers.get("submit")({ preventDefault() {} });
+  await new Promise((resolve) => setImmediate(resolve));
+  const cards = modal.contentEl.querySelectorAll();
+  assert.equal(cards.length, 2);
+  assert.match(textOf(cards[0]), /Keywords \+ meaning/);
+  assert.match(textOf(cards[1]), /By meaning/);
+  assert.match(textOf(cards[0]), /<img src=x onerror="alert\(1\)">/);
+  assert.ok(cards[0].all().some((element: Element) => element.tag === "mark" && element.text === "img"));
+  assert.ok(!modal.contentEl.all().some((element: Element) => ["img", "script", "a", "iframe"].includes(element.tag)));
+  assert.ok(cards[0].all().some((element: Element) => element.cls === "vaultmind-result-path" && element.text === "A.md"));
+});
+
+test("privacy changes during search do not render stale excerpts", async () => {
+  const { plugin, state } = await fixture();
+  await plugin.updateIndex(false);
+  state.commands.get("search-notes").callback();
+  const modal = state.modals.at(-1);
+  state.modelHook = () => plugin.setExcludedFolders(["A.md"]);
+  modal.contentEl.all().find((element: Element) => element.tag === "input").value = "Original";
+  modal.contentEl.all().find((element: Element) => element.tag === "form").handlers.get("submit")({ preventDefault() {} });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(modal.contentEl.querySelectorAll().length, 0);
+  assert.ok(!textOf(modal.contentEl).includes("Original"));
+});
+
+test("oversized search input is rejected before inference", async () => {
+  const { plugin, state } = await fixture();
+  await plugin.updateIndex(false);
+  const calls = state.texts.length;
+  state.commands.get("search-notes").callback();
+  const modal = state.modals.at(-1);
+  modal.contentEl.all().find((element: Element) => element.tag === "input").value = "a".repeat(1001);
+  modal.contentEl.all().find((element: Element) => element.tag === "form").handlers.get("submit")({ preventDefault() {} });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(state.texts.length, calls);
+  assert.ok(state.notices.some((text: string) => text.includes("1,000")));
+});
+
+test("empty-scope confirmation preserves the previous index until explicitly started", async () => {
+  const { plugin, state } = await fixture();
+  await plugin.updateIndex(false);
+  const before = plugin.index;
+  const calls = state.texts.length;
+  plugin.app.vault.getMarkdownFiles = () => [];
+  plugin.requestIndexUpdate();
+  const preview = state.modals.at(-1);
+  assert.match(textOf(preview.contentEl), /save an empty index/);
+  assert.equal(plugin.index, before);
+  buttonNamed(preview, "Start indexing").handlers.get("click")!({});
+  await settleIndex(plugin);
+  assert.equal(plugin.index.chunks.length, 0);
+  assert.equal(state.texts.length, calls);
+  assert.equal(state.saves.at(-1).index.chunks.length, 0);
+});
+
+test("preview folder names remain literal and long exclusion lists stay bounded", async () => {
+  const malicious = '<img src=x onerror=alert(1)>';
+  const folders = [malicious, ...Array.from({ length: 15 }, (_, i) => `Folder ${i}`)];
+  const { plugin, state } = await fixture({ settings: { excludedFolders: folders } });
+  plugin.requestIndexUpdate();
+  const preview = state.modals.at(-1);
+  assert.ok(textOf(preview.contentEl).includes(malicious));
+  assert.ok(!preview.contentEl.all().some((element: Element) => element.tag === "img"));
+  assert.equal(preview.contentEl.all().filter((element: Element) => element.tag === "li").length, 11);
+  assert.equal(state.reads.length, 0);
 });

@@ -1,9 +1,12 @@
 import type { SearchResult } from "./ranking.ts";
+import { highlightParts } from "./matching.ts";
 
 /** A short text-only preview. Never render note Markdown as HTML. */
-export function resultPreview(text: string, limit = 260): string {
+export function resultPreview(text: string, limit = 360, query = ""): string {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new RangeError("Invalid preview size.");
   const plain = text
     .replace(/^\[[^\r\n]*\]\r?\n/, "")
+    .slice(0, 8000)
     .replace(/^\s*(`{3,}|~{3,})[^\r\n]*/gm, "")
     .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,
       (_match: string, target: string, alias: string | undefined) => alias ?? target)
@@ -13,7 +16,17 @@ export function resultPreview(text: string, limit = 260): string {
     .replace(/^\s*[-*]\s+\[[ xX]\]\s*/gm, "")
     .replace(/\s+/g, " ")
     .trim();
-  return plain.length > limit ? `${plain.slice(0, limit).trimEnd()}…` : plain;
+  let offset = 0;
+  for (const part of highlightParts(plain, query)) {
+    if (part.matched) break;
+    offset += part.text.length;
+  }
+  // Keep the first exact-word match in view, with surrounding context.
+  let start = offset < plain.length && offset > limit - 40 ? Math.max(0, offset - Math.floor(limit / 3)) : 0;
+  if (start > 0 && /[\uDC00-\uDFFF]/u.test(plain[start])) start--;
+  let end = Math.min(plain.length, start + limit);
+  if (end < plain.length && /[\uDC00-\uDFFF]/u.test(plain[end])) end--;
+  return `${start ? "…" : ""}${plain.slice(start, end).trim()}${end < plain.length ? "…" : ""}`;
 }
 
 /** Results arrive ranked; keep only the best passage for each note. */
