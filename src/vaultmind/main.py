@@ -10,6 +10,11 @@ from rich.markup import escape
 
 from vaultmind.indexer import EMBEDDING_MODEL, index_chunks, search_chunks
 from vaultmind.parser import chunk_notes, scan_vault
+from vaultmind.presentation import terminal_text
+
+def safe_markup(value: str) -> str:
+    return escape(terminal_text(value))
+
 
 app = typer.Typer(add_completion=False)
 console = Console()
@@ -35,10 +40,10 @@ def scan(
 ):
     path = Path(vault_path).expanduser()
     if not path.is_dir():
-        console.print(f"[red]Папка хранилища не найдена:[/red] {escape(str(path))}")
+        console.print(f"[red]Папка хранилища не найдена:[/red] {safe_markup(str(path))}")
         raise typer.Exit(code=1)
 
-    console.print(f"\n[cyan]Сканирование хранилища:[/cyan] {escape(str(path))}")
+    console.print(f"\n[cyan]Сканирование хранилища:[/cyan] {safe_markup(str(path))}")
 
     with console.status("[green]Обработка заметок...[/green]"):
         notes = scan_vault(path)
@@ -67,10 +72,10 @@ def scan(
         if len(c["text"]) > 120:
             preview += "..."
         table.add_row(
-            escape(c["chunk_id"]),
-            escape(f"{c['title']} > {c['section']}"),
-            escape(links_str),
-            escape(preview),
+            safe_markup(c["chunk_id"]),
+            safe_markup(f"{c['title']} > {c['section']}"),
+            safe_markup(links_str),
+            safe_markup(preview),
         )
 
     console.print(table)
@@ -83,10 +88,10 @@ def index(
 ):
     path = Path(vault_path).expanduser()
     if not path.is_dir():
-        console.print(f"[red]Папка хранилища не найдена:[/red] {escape(str(path))}")
+        console.print(f"[red]Папка хранилища не найдена:[/red] {safe_markup(str(path))}")
         raise typer.Exit(code=1)
 
-    console.print(f"\n[cyan]Индексация хранилища:[/cyan] {escape(str(path))}")
+    console.print(f"\n[cyan]Индексация хранилища:[/cyan] {safe_markup(str(path))}")
 
     try:
         with console.status("[green]Подготовка фрагментов и сохранение локального индекса...[/green]"):
@@ -94,7 +99,7 @@ def index(
             chunks = chunk_notes(notes)
             indexed = index_chunks(chunks, db_path)
     except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
-        console.print(f"[red]Индексация не выполнена:[/red] {escape(str(error))}")
+        console.print(f"[red]Индексация не выполнена:[/red] {safe_markup(str(error))}")
         raise typer.Exit(code=1) from error
 
     console.print(
@@ -102,7 +107,7 @@ def index(
             f"Заметок: [green]{len(notes)}[/green]\n"
             f"Чанков сохранено: [cyan]{indexed}[/cyan]\n"
             f"Модель: [dim]{EMBEDDING_MODEL}[/dim]\n"
-            f"База: [dim]{escape(str(Path(db_path).expanduser()))}[/dim]",
+            f"База: [dim]{safe_markup(str(Path(db_path).expanduser()))}[/dim]",
             title="Индексация завершена",
             expand=False,
         )
@@ -119,7 +124,7 @@ def search(
         with console.status("[green]Ищу подходящие фрагменты...[/green]"):
             results = search_chunks(question, db_path, limit=limit)
     except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
-        console.print(f"[red]Поиск не выполнен:[/red] {escape(str(error))}")
+        console.print(f"[red]Поиск не выполнен:[/red] {safe_markup(str(error))}")
         raise typer.Exit(code=1) from error
 
     if not results:
@@ -139,9 +144,9 @@ def search(
             preview += "..."
         table.add_row(
             str(number),
-            escape(f"{metadata.get('title', '')} > {metadata.get('section', '')}"),
+            safe_markup(f"{metadata.get('title', '')} > {metadata.get('section', '')}"),
             f"{result['distance']:.4f}",
-            escape(preview),
+            safe_markup(preview),
         )
 
     console.print(table)

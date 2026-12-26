@@ -5,13 +5,14 @@ from pathlib import Path
 from typing import Any
 
 from vaultmind.chunker import DEFAULT_MAX_CHUNK_SIZE, chunk_note, extract_links
+from vaultmind.presentation import terminal_text
 
 
 def parse_note(file_path: Path) -> dict[str, Any]:
     try:
         content = file_path.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as e:
-        print(f"Ошибка при чтении {file_path.name}: {e}")
+        print(terminal_text(f"Ошибка при чтении {file_path.name}: {e}"))
         return {}
 
     return {

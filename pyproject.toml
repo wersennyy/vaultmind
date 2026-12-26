@@ -1,6 +1,6 @@
 [project]
 name = "vaultmind"
-version = "0.2.2"
+version = "0.2.3"
 description = "Private local semantic search for Obsidian notes"
 license = "MIT"
 license-files = ["LICENSE"]

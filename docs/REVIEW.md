@@ -1,5 +1,17 @@
 # VaultMind review / Проверка VaultMind
 
+## Follow-up verification
+
+The public Community listing now shows **0.3.1**, **Review Passed**, and
+**Health Excellent**. GitHub CI and the release workflow for `3fad0da` succeeded.
+The public release contains all three plugin assets.
+
+Python CLI 0.2.3 additionally neutralizes C0/C1 terminal controls in note text,
+paths and errors. The legacy parser uses the same safe renderer. All **21 Python
+tests** pass, including terminal-control regressions. This source update does
+not change plugin 0.3.1 assets or its tag. Live app, cross-platform and packet
+capture limitations described below remain.
+
 ## 0.3.1 audit / Аудит 0.3.1
 
 The completed Community review of 0.3.0 reported **Caution**, with 14 automated

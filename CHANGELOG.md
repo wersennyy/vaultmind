@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3 (Python CLI source update)
+
+- Neutralize terminal control sequences in note text, paths and errors.
+- Route legacy parser.py through the safe CLI renderer.
+- Pass 21 Python tests, including C0/C1 and terminal-title regression checks.
+
 ## 0.3.1 (plugin) / 0.2.2 (Python CLI)
 
 - Guard the language API by its actual Obsidian version; keep the 1.8.0 minimum.
