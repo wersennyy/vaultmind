@@ -443,3 +443,16 @@ explicitly in the plugin settings if needed.
 восстановлении автообновление отключается. Файлы заметок не изменяются.
 В Obsidian 1.8.0–1.8.6 автоматический выбор языка использует английский;
 при необходимости выберите русский в настройках плагина.
+
+
+## Platform validation / Проверка платформ
+
+For the distinction between automated desktop checks and real mobile support,
+see [platform evidence and limitations](PLATFORMS.md). Automated Node/VM tests do
+not certify Obsidian WebViews or phone memory/performance. Mobile remains
+unverified; `isDesktopOnly: false` is not a test result.
+
+Результаты проверок Windows, Linux и macOS и ограничения мобильных устройств
+описаны в [отчёте о платформах](PLATFORMS.md). Тесты Node/VM не подтверждают
+работу WebView Obsidian, достаточность памяти и скорость на телефоне. Мобильная
+совместимость пока не подтверждена.

@@ -35,3 +35,13 @@ test("keeps code-fence headings inside their original section", () => {
   assert.deepEqual(chunks.map((chunk) => chunk.section), ["Real", "Real > Next"]);
   assert.match(chunks[0].text, /# a comment/);
 });
+
+test("Windows CRLF notes preserve Unicode paths and source heading lines", () => {
+  const path = "Учёба и планы/План 100% 📝.MD";
+  const markdown = "Preamble\n\n# Учёба\n\nFirst\n\n## Exams\n\nSecond";
+  const lf = chunkMarkdown(path, markdown);
+  const crlf = chunkMarkdown(path, markdown.replaceAll("\n", "\r\n"));
+  assert.deepEqual(crlf, lf);
+  assert.deepEqual(crlf.map((chunk) => chunk.line), [0, 2, 6]);
+  assert.ok(crlf.every((chunk) => chunk.path === path && chunk.title === "План 100% 📝"));
+});

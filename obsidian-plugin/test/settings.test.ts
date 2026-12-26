@@ -4,7 +4,7 @@ import { isExcluded, parseExcludedFolders, readSettings } from "../src/settings.
 import { resolveLanguage, translate } from "../src/i18n.ts";
 
 test("folder settings validate relative paths and use directory boundaries", () => {
-  assert.deepEqual(parseExcludedFolders(" Private/\nArchive\nPrivate\n"), ["Archive", "Private"]);
+  assert.deepEqual(parseExcludedFolders(" Private/\r\nArchive\r\nPrivate\r\n"), ["Archive", "Private"]);
   assert.ok(isExcluded("Private/A.md", ["Private"]));
   assert.ok(isExcluded("Private/Nested/A.md", ["Private"]));
   assert.equal(isExcluded("Private-other/A.md", ["Private"]), false);

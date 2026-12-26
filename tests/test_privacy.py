@@ -2,6 +2,7 @@ import os
 import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
@@ -38,7 +39,7 @@ class PrivacyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             db = Path(directory) / "index.sqlite3"
             index_chunks([{"chunk_id": "a", "text": "test"}], db, embeddings=[[1, 0]])
-            with sqlite3.connect(db) as connection:
+            with closing(sqlite3.connect(db)) as connection, connection:
                 connection.execute("UPDATE index_metadata SET value = ? WHERE key = ?", ("other-model", "model"))
             with patch("vaultmind.indexer._embed_texts", side_effect=AssertionError("model loaded")):
                 with self.assertRaisesRegex(ValueError, "Модель индекса"):
@@ -49,7 +50,7 @@ class PrivacyTests(unittest.TestCase):
             db = Path(directory) / "index.sqlite3"
             index_chunks([{"chunk_id":"bad","text":"bad"}, {"chunk_id":"good","text":"good"}],
                          db, embeddings=[[1, 0], [1, 0]])
-            with sqlite3.connect(db) as connection:
+            with closing(sqlite3.connect(db)) as connection, connection:
                 connection.execute("UPDATE chunks SET embedding = ? WHERE chunk_id = ?", (b"bad", "bad"))
             result = search_chunks("question", db, query_embedding=[1, 0])
             self.assertEqual([item["chunk_id"] for item in result], ["good"])
@@ -61,7 +62,7 @@ class PrivacyTests(unittest.TestCase):
                          db, embeddings=[[1, 0], [1, 0]])
             for value in [123, "text", "", 1.5]:
                 with self.subTest(value=value):
-                    with sqlite3.connect(db) as connection:
+                    with closing(sqlite3.connect(db)) as connection, connection:
                         connection.execute("UPDATE chunks SET embedding = ? WHERE chunk_id = ?", (value, "bad"))
                     result = search_chunks("question", db, query_embedding=[1, 0])
                     self.assertEqual([item["chunk_id"] for item in result], ["good"])

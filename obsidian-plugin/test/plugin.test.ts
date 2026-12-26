@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRequire } from "node:module";
 import vm from "node:vm";
+import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
 // Small host fixture for behavioral checks, not a browser/layout substitute.
@@ -42,7 +43,7 @@ async function fixture(saved: unknown = null, version = "1.16.0") {
     handlers: new Map(), modelHook: null, failSave: false, modals: [], opened: [],
     createElement: (tag: string) => new Element(tag) };
   const output = await build({
-    entryPoints: [new URL("../src/main.ts", import.meta.url).pathname],
+    entryPoints: [fileURLToPath(new URL("../src/main.ts", import.meta.url))],
     bundle: true, platform: "node", format: "cjs", write: false,
     plugins: [{ name: "host-and-model", setup(builder) {
       builder.onResolve({ filter: /^(obsidian|@huggingface\/transformers)$/ }, (args) => ({ path: args.path, namespace: "fake" }));

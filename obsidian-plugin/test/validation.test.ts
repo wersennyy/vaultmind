@@ -11,8 +11,10 @@ const index = (chunks: unknown[]) => ({
 
 test("accepts normal vault notes and refuses external, hidden and traversal paths", () => {
   assert.ok(isNotePath("Учёба/План.md"));
+  assert.ok(isNotePath("Учёба и планы/План 100% 📝.MD"));
   for (const path of ["../secret.md", "/secret.md", "folder/../secret.md", ".obsidian/note.md",
-    "https://example.com/note.md", "folder\\note.md", "folder//note.md", "note.txt", "note\0.md"]) {
+    "https://example.com/note.md", "C:/vault/note.md", "C:\\vault\\note.md", "\\\\server\\vault\\note.md",
+    "folder\\note.md", "folder//note.md", "note.txt", "note\0.md"]) {
     assert.equal(isNotePath(path), false, path);
   }
 });

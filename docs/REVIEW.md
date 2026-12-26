@@ -1,5 +1,11 @@
 # VaultMind review / Проверка VaultMind
 
+## Platform review — 2026-12-26
+
+See [PLATFORMS.md](PLATFORMS.md) for the current platform matrix, the reproduced
+Windows/Unicode-checkout test issue, fixes, mobile limitations and CI evidence.
+The historical checks below retain their original scope.
+
 ## Follow-up verification
 
 The public Community listing now shows **0.3.1**, **Review Passed**, and

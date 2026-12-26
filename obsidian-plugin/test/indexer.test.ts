@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRequire } from "node:module";
 import vm from "node:vm";
+import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
 // Exercise the real indexer with a fake local model: no model download or note data leaves the test.
@@ -9,7 +10,7 @@ async function loadIndexer(invalidOutput = false) {
   const state = { loads: [] as unknown[][], texts: [] as string[][],
     env: { backends: { onnx: { wasm: {} as Record<string, any> } } } as Record<string, any> };
   const output = await build({
-    entryPoints: [new URL("../src/indexer.ts", import.meta.url).pathname],
+    entryPoints: [fileURLToPath(new URL("../src/indexer.ts", import.meta.url))],
     bundle: true, platform: "node", format: "cjs", write: false,
     plugins: [{ name: "fake-local-model", setup(builder) {
       builder.onResolve({ filter: /^@huggingface\/transformers$/ }, () => ({ path: "model", namespace: "fake" }));
