@@ -159,7 +159,6 @@ class IndexPreviewModal extends Modal {
       return;
     }
     if (changed) this.contentEl.createEl("p", { cls: "vaultmind-preview-warning", text: t("previewChanged"), attr: { role: "status" } });
-    this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: t("previewHint") });
     const stats = this.contentEl.createDiv({ cls: "vaultmind-preview-stats" });
     for (const [label, value] of [
       [t("previewNotes"), String(this.plan.notes)],
@@ -172,15 +171,15 @@ class IndexPreviewModal extends Modal {
     }
     if (this.plan.unknownSizes) this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: `${t("unknownSizes")}: ${this.plan.unknownSizes}` });
     if (this.plan.skipped) this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: `${t("previewSkipped")}: ${this.plan.skipped}` });
-    this.contentEl.createEl("h3", { text: t("excluded") });
     if (this.plan.folders.length) {
+      this.contentEl.createEl("h3", { text: t("excluded") });
       const list = this.contentEl.createEl("ul", { cls: "vaultmind-preview-folders" });
       for (const folder of this.plan.folders.slice(0, 10)) list.createEl("li", { text: folder.length > 200 ? `${folder.slice(0, 200)}…` : folder });
       if (this.plan.folders.length > 10) list.createEl("li", { text: `${t("moreFolders")}: ${this.plan.folders.length - 10}` });
     } else this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: t("noExclusions") });
     if (!this.plan.notes) this.contentEl.createEl("p", { cls: "vaultmind-preview-warning", text: t("previewEmpty") });
     if (this.plan.large) this.contentEl.createEl("p", { cls: "vaultmind-preview-warning", text: t("largeVault") });
-    this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: t("modelConsent") });
+    if (this.plan.notes) this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: t("previewDownload") });
     this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: t("privacy") });
     const actions = this.contentEl.createDiv({ cls: "vaultmind-preview-actions" });
     const cancel = actions.createEl("button", { text: t("cancel"), attr: { type: "button" } });
