@@ -1,5 +1,5 @@
-import { getLanguage, Modal, normalizePath, Notice, Plugin, PluginSettingTab, requireApiVersion, Setting, TFile } from "obsidian";
-import type { TAbstractFile } from "obsidian";
+import { getLanguage, Modal, normalizePath, Notice, Plugin, PluginSettingTab, requireApiVersion, Setting, SuggestModal, TFile } from "obsidian";
+import type { App, TAbstractFile } from "obsidian";
 import { isStoredIndex } from "./validation";
 import { distinctNotes, resultPreview } from "./presentation";
 import { buildIndex, MODEL_ID, MODEL_REVISION, searchIndex } from "./indexer";
@@ -12,6 +12,8 @@ import type { Message } from "./i18n";
 import { createIndexPlan, formatSourceSize, isIndexablePath } from "./index-plan";
 import type { IndexPlan } from "./index-plan";
 import { highlightParts, MAX_QUERY_LENGTH } from "./matching";
+import { defaultScope, scopedPaths, searchCatalog, tagOptions } from "./search-scope";
+import type { FolderScope, SearchCatalog } from "./search-scope";
 
 function renderHighlighted(element: HTMLElement, text: string, query: string): void {
   for (const part of highlightParts(text, query)) {
@@ -20,8 +22,29 @@ function renderHighlighted(element: HTMLElement, text: string, query: string): v
   }
 }
 
+interface ScopeChoice { label: string; folder?: FolderScope; tag?: string | null }
+
+class ScopePicker extends SuggestModal<ScopeChoice> {
+  constructor(app: App, private readonly choices: ScopeChoice[], private readonly choose: (choice: ScopeChoice) => void,
+    private readonly released: () => void, placeholder: string) { super(app); this.setPlaceholder(placeholder); }
+  getSuggestions(query: string): ScopeChoice[] {
+    const term = query.slice(0, 200).toLowerCase();
+    return this.choices.filter((choice) => choice.label.toLowerCase().includes(term)).slice(0, 50);
+  }
+  renderSuggestion(choice: ScopeChoice, el: HTMLElement): void {
+    el.setText(choice.label.length > 200 ? `${choice.label.slice(0, 200)}…` : choice.label);
+    el.setAttribute("aria-label", choice.label);
+  }
+  onChooseSuggestion(choice: ScopeChoice): void { this.choose(choice); }
+  onClose(): void { this.released(); super.onClose(); }
+}
+
 class SearchModal extends Modal {
   private closed = false;
+  private revision = 0;
+  private stops: (() => void)[] = [];
+  private pickers = new Set<ScopePicker>();
+  private permitted: (path: string) => boolean = () => false;
   constructor(private readonly plugin: VaultMindPlugin) { super(plugin.app); }
 
   onOpen(): void {
@@ -33,54 +56,108 @@ class SearchModal extends Modal {
     const form = this.contentEl.createEl("form", { cls: "vaultmind-search-form" });
     const input = form.createEl("input", { type: "search", placeholder: t("placeholder") });
     input.setAttribute("aria-label", t("search"));
-    input.addClass("vaultmind-search-input");
-    input.maxLength = MAX_QUERY_LENGTH;
-    const submit = form.createEl("button", { text: t("find"), cls: "vaultmind-search-submit" });
-    submit.type = "submit";
+    input.addClass("vaultmind-search-input"); input.maxLength = MAX_QUERY_LENGTH;
+    const submit = form.createEl("button", { text: t("find"), cls: "vaultmind-search-submit" }); submit.type = "submit";
+    const filters = this.contentEl.createDiv({ cls: "vaultmind-search-filters" });
+    const field = (name: string) => {
+      const container = filters.createDiv({ cls: "vaultmind-filter-field" });
+      container.createSpan({ cls: "vaultmind-filter-label", text: name });
+      const button = container.createEl("button", { cls: "vaultmind-filter-button", attr: { type: "button", "aria-haspopup": "dialog" } });
+      return button;
+    };
+    const folderButton = field(t("filterFolder")), tagButton = field(t("filterTag"));
+    const reset = filters.createEl("button", { text: t("resetFilters"), cls: "vaultmind-filter-reset", attr: { type: "button" } });
     this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: t("matchHint") });
-    const resultsEl = this.contentEl.createDiv({ cls: "vaultmind-results" });
-    resultsEl.setAttribute("aria-live", "polite");
-    resultsEl.createEl("p", {
-      cls: "vaultmind-search-message", text: t(this.plugin.index ? "welcome" : "noIndex"),
-    });
+    const metadataHint = this.contentEl.createEl("p", { cls: "vaultmind-search-message" });
+    const resultsEl = this.contentEl.createDiv({ cls: "vaultmind-results" }); resultsEl.setAttribute("aria-live", "polite");
+    let scope = defaultScope();
+    const catalog = () => searchCatalog(this.app, this.plugin.index, (path) => this.plugin.isEligible(path));
+    const labels = () => {
+      const folderLabel = scope.folder.kind === "folder" ? scope.folder.path : t(scope.folder.kind === "root" ? "rootFolder" : "allFolders");
+      const tagLabel = scope.tag ?? t("allTags");
+      for (const [button, label, name] of [[folderButton, folderLabel, t("filterFolder")], [tagButton, tagLabel, t("filterTag")]] as const) {
+        button.setText(`${label.length > 100 ? `${label.slice(0, 100)}…` : label} ▾`);
+        button.setAttribute("aria-label", `${name}: ${label}`);
+      }
+      reset.disabled = scope.folder.kind === "all" && scope.tag === null;
+    };
+    const status = (data: SearchCatalog) => {
+      metadataHint.setText(data.unknown ? `${t("metadataPending")}: ${data.unknown}` : "");
+      metadataHint.hidden = data.unknown === 0;
+    };
+    const reconcile = (data: SearchCatalog): boolean => {
+      let changed = false;
+      if (scope.folder.kind === "folder" && !data.folders.includes(scope.folder.path)) { scope.folder = { kind: "all" }; changed = true; }
+      if (scope.tag && !tagOptions(data.tags).some((tag) => tag.toLowerCase() === scope.tag!.toLowerCase())) { scope.tag = null; changed = true; }
+      labels(); status(data); return changed;
+    };
+    const invalidate = () => {
+      if (this.closed) return;
+      this.revision++;
+      for (const picker of [...this.pickers]) picker.close();
+      if (!this.plugin.active) { this.close(); return; }
+      resultsEl.empty(); resultsEl.createEl("p", { cls: "vaultmind-search-message", text: t("scopeChanged") });
+      resultsEl.setAttribute("aria-busy", "false"); submit.disabled = false; submit.setText(t("find"));
+      metadataHint.hidden = true;
+    };
+    const pick = (kind: "folder" | "tag") => {
+      if (this.closed || !this.plugin.active) return;
+      const data = catalog(); reconcile(data);
+      const revision = this.revision, signature = data.signature;
+      const choices: ScopeChoice[] = kind === "folder" ? [
+        { label: t("allFolders"), folder: { kind: "all" } }, { label: t("rootFolder"), folder: { kind: "root" } },
+        ...data.folders.map((path) => ({ label: path, folder: { kind: "folder" as const, path } })),
+      ] : [{ label: t("allTags"), tag: null }, ...tagOptions(data.tags).map((tag) => ({ label: tag, tag }))];
+      const picker = new ScopePicker(this.app, choices, (choice) => {
+        if (this.closed || !this.plugin.active || revision !== this.revision || signature !== catalog().signature) { invalidate(); return; }
+        if (choice.folder) scope.folder = choice.folder;
+        if (choice.tag !== undefined) scope.tag = choice.tag;
+        invalidate(); labels(); status(catalog());
+      }, () => this.pickers.delete(picker), t(kind === "folder" ? "chooseFolder" : "chooseTag"));
+      this.pickers.add(picker); picker.open();
+    };
+    folderButton.addEventListener("click", () => pick("folder"));
+    tagButton.addEventListener("click", () => pick("tag"));
+    reset.addEventListener("click", () => { if (this.closed || !this.plugin.active) return; scope = defaultScope(); invalidate(); labels(); status(catalog()); });
+    this.permitted = (path) => !this.closed && this.plugin.active && this.plugin.isEligible(path) && scopedPaths(catalog(), scope).has(path);
+    labels(); status(catalog());
+    resultsEl.createEl("p", { cls: "vaultmind-search-message", text: t(this.plugin.index ? "welcome" : "noIndex") });
     if (!this.plugin.index) {
       resultsEl.createEl("p", { cls: "vaultmind-search-message", text: t("modelConsent") });
-      const indexButton = resultsEl.createEl("button", { text: t("index") });
-      indexButton.addEventListener("click", () => { this.close(); this.plugin.requestIndexUpdate(); });
-    } else if (this.plugin.dirty) {
-      resultsEl.createEl("p", { cls: "vaultmind-search-message", text: t("stale") });
+      resultsEl.createEl("button", { text: t("index") }).addEventListener("click", () => { this.close(); this.plugin.requestIndexUpdate(); });
+    } else if (this.plugin.dirty) resultsEl.createEl("p", { cls: "vaultmind-search-message", text: t("stale") });
+    this.stops.push(this.plugin.watchSearch(invalidate));
+    const cache = this.app.metadataCache;
+    if (cache?.on) {
+      const refs = [cache.on("changed", invalidate), cache.on("deleted", invalidate), cache.on("resolved", invalidate)];
+      this.stops.push(() => { for (const ref of refs) cache.offref(ref); });
     }
     form.addEventListener("submit", (event) => {
       event.preventDefault();
+      if (this.closed || !this.plugin.active) return;
       const query = input.value.trim();
       if (!query || submit.disabled) return;
       if (query.length > MAX_QUERY_LENGTH) { new Notice(t("queryTooLong")); return; }
       const index = this.plugin.index;
-      if (!index) { new Notice(t("noIndex")); return; }
-      if (!index.chunks.length) {
-        resultsEl.empty();
-        resultsEl.createEl("p", { text: t("noResults"), cls: "vaultmind-search-message" });
-        return;
-      }
-      submit.disabled = true;
-      submit.setText(t("searching"));
+      if (!index || this.plugin.settings.privacyResetRequired) { new Notice(t("noIndex")); return; }
+      const data = catalog();
+      if (reconcile(data)) { invalidate(); return; }
+      const allowed = scopedPaths(data, scope);
+      const chunks = index.chunks.filter((chunk) => allowed.has(chunk.path));
       resultsEl.empty();
-      resultsEl.setAttribute("aria-busy", "true");
-      resultsEl.createEl("p", { text: t("searching"), cls: "vaultmind-search-message" });
-      void searchIndex(index, query, index.chunks.length).then((results) => {
-        if (this.closed) return;
+      if (!chunks.length) { resultsEl.createEl("p", { cls: "vaultmind-search-message", text: t("emptyScope") }); return; }
+      const revision = ++this.revision;
+      submit.disabled = true; submit.setText(t("searching")); resultsEl.setAttribute("aria-busy", "true");
+      resultsEl.createEl("p", { cls: "vaultmind-search-message", text: t("searching") });
+      void searchIndex({ ...index, chunks }, query, chunks.length).then((results) => {
+        if (this.closed || revision !== this.revision) return;
+        if (index !== this.plugin.index || data.signature !== catalog().signature) { invalidate(); return; }
         resultsEl.empty();
-        if (index !== this.plugin.index) {
-          resultsEl.createEl("p", { text: t("stale"), cls: "vaultmind-search-message" });
-          return;
-        }
-        const available = distinctNotes(results.filter((result) => this.plugin.isEligible(result.path)
+        const available = distinctNotes(results.filter((result) => allowed.has(result.path) && this.plugin.isEligible(result.path)
           && this.app.vault.getFileByPath(result.path) !== null));
-        if (!available.length) {
-          resultsEl.createEl("p", { text: t("noResults"), cls: "vaultmind-search-message" });
-          return;
-        }
-        resultsEl.createDiv({ cls: "vaultmind-results-summary", text: `${t("notes")}: ${available.length}` });
+        if (!available.length) { resultsEl.createEl("p", { text: t("noResults"), cls: "vaultmind-search-message" }); return; }
+        const area = [scope.folder.kind === "folder" ? scope.folder.path : scope.folder.kind === "root" ? t("rootFolder") : "", scope.tag ?? ""].filter(Boolean);
+        resultsEl.createDiv({ cls: "vaultmind-results-summary", text: `${t("notes")}: ${available.length}${area.length ? ` · ${area.join(" · ")}` : ""}` });
         for (const result of available) {
           const button = resultsEl.createEl("button", {
             cls: "vaultmind-result", attr: { type: "button", "aria-label": `${t("open")}: ${result.title}` },
@@ -96,17 +173,15 @@ class SearchModal extends Modal {
           button.addEventListener("click", () => { void this.openResult(result); });
         }
       }).catch(() => {
-        if (this.closed) return;
-        resultsEl.empty();
-        resultsEl.createEl("p", { text: t("searchFailed"), cls: "vaultmind-search-message" });
+        if (this.closed || revision !== this.revision) return;
+        resultsEl.empty(); resultsEl.createEl("p", { text: t("searchFailed"), cls: "vaultmind-search-message" });
       }).finally(() => {
-        if (this.closed) return;
-        resultsEl.setAttribute("aria-busy", "false");
-        submit.disabled = false;
-        submit.setText(t("find"));
+        if (this.closed || revision !== this.revision) return;
+        resultsEl.setAttribute("aria-busy", "false"); submit.disabled = false; submit.setText(t("find"));
       });
     });
     this.contentEl.addEventListener("keydown", (event) => {
+      if (event.target === folderButton || event.target === tagButton || event.target === reset) return;
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
       const buttons = Array.from(resultsEl.querySelectorAll<HTMLButtonElement>("button.vaultmind-result"));
       if (!buttons.length) return;
@@ -121,22 +196,23 @@ class SearchModal extends Modal {
   }
 
   private async openResult(result: SearchResult): Promise<void> {
-    const file = this.plugin.isEligible(result.path) ? this.app.vault.getFileByPath(result.path) : null;
+    const revision = this.revision;
+    const file = this.permitted(result.path) ? this.app.vault.getFileByPath(result.path) : null;
     if (!file) { new Notice(this.plugin.t("missing")); return; }
     try {
-      // Resolve the heading in the current file instead of trusting an old line number.
       const current = chunkMarkdown(file.path, await this.app.vault.cachedRead(file));
-      const match = current.find((chunk) => chunk.text === result.text)
-        ?? current.find((chunk) => chunk.section === result.section);
-      if (!this.plugin.isEligible(file.path)) return;
-      await this.app.workspace.getLeaf(false).openFile(file, {
-        active: true, eState: { line: match?.line ?? 0 },
-      });
+      const match = current.find((chunk) => chunk.text === result.text) ?? current.find((chunk) => chunk.section === result.section);
+      if (revision !== this.revision || !this.permitted(file.path)) return;
+      await this.app.workspace.getLeaf(false).openFile(file, { active: true, eState: { line: match?.line ?? 0 } });
       this.close();
-    } catch { new Notice(this.plugin.t("openFailed")); }
+    } catch { if (!this.closed) new Notice(this.plugin.t("openFailed")); }
   }
-
-  onClose(): void { this.closed = true; this.contentEl.empty(); }
+  onClose(): void {
+    this.closed = true; this.revision++;
+    for (const stop of this.stops.splice(0)) stop();
+    for (const picker of [...this.pickers]) picker.close();
+    this.pickers.clear(); this.permitted = () => false; this.contentEl.empty();
+  }
 }
 
 class IndexPreviewModal extends Modal {
@@ -315,6 +391,10 @@ export default class VaultMindPlugin extends Plugin {
   private generation = 0;
   private commandsReady = false;
   private preview: IndexPreviewModal | null = null;
+  private searchWatchers = new Set<() => void>();
+  get active(): boolean { return !this.unloaded; }
+  watchSearch(callback: () => void): () => void { this.searchWatchers.add(callback); return () => { this.searchWatchers.delete(callback); }; }
+  private notifySearch(): void { for (const callback of [...this.searchWatchers]) callback(); }
   get busy(): boolean { return this.controller !== null; }
   t(key: Message): string {
     const appLanguage = requireApiVersion("1.8.7") ? getLanguage() : "en";
@@ -390,6 +470,7 @@ export default class VaultMindPlugin extends Plugin {
     }
     this.dirty = true;
     this.configureAutoUpdate();
+    this.notifySearch();
   }
   configureAutoUpdate(): void {
     if (this.timer !== undefined) window.clearTimeout(this.timer);
@@ -408,6 +489,7 @@ export default class VaultMindPlugin extends Plugin {
     this.fullRefresh = true;
     this.dirty = true;
     this.configureAutoUpdate();
+    this.notifySearch();
   }
   async clearIndex(): Promise<void> {
     this.controller?.abort();
@@ -417,6 +499,7 @@ export default class VaultMindPlugin extends Plugin {
     this.fullRefresh = false;
     this.dirty = false;
     this.configureAutoUpdate();
+    this.notifySearch();
     try { await this.persist(); new Notice(this.t("cleared")); }
     catch { new Notice(this.t("saveFailed")); }
   }
@@ -467,9 +550,10 @@ export default class VaultMindPlugin extends Plugin {
       }
       const previous = this.index;
       this.index = next;
+      this.notifySearch();
       try { await this.persist(); }
       catch (error) {
-        if (this.index === next) this.index = previous;
+        if (this.index === next) { this.index = previous; this.notifySearch(); }
         throw error;
       }
       succeeded = true;
@@ -493,6 +577,8 @@ export default class VaultMindPlugin extends Plugin {
   }
   onunload(): void {
     this.unloaded = true;
+    this.notifySearch();
+    this.searchWatchers.clear();
     this.preview?.close();
     this.controller?.abort();
     if (this.timer !== undefined) window.clearTimeout(this.timer);

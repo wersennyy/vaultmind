@@ -496,3 +496,35 @@ change is unnecessary. The minimum Obsidian version remains 1.8.0.
 а не вероятность правильного ответа. HTML, ссылки и изображения заметок не
 исполняются и не загружаются. Запрос ограничен 1000 единицами UTF-16 до запуска
 модели. Старый корректный индекс сохраняется.
+
+
+## 0.5.0: folder and tag filters / Фильтры папки и тега
+
+Open Search notes and choose **Folder** or **Tag**. The standard Obsidian picker
+lets you type to narrow a long list; at most 50 suggestions are displayed at once.
+One folder and one tag can be combined. Folder matching includes subfolders;
+**Vault root** selects only notes outside folders. Tags are case-insensitive and
+include descendants (`#project` also matches `#project/notes`). Inline and YAML
+`tags` are read from Obsidian's metadata cache for eligible indexed notes only.
+Unknown metadata is disclosed and never treated as a tag match.
+
+Filters apply before ranking. **Reset** clears only the scope, not the query.
+Changing filters does not run the model: select **Search** again. If notes,
+metadata or exclusions change, stale cards are cleared and another search is
+required. Filters are local to the search window and are not saved. They do not
+exclude notes from the index: use Excluded folders in settings for that purpose.
+Existing valid indexes work without a schema migration or a forced reindex.
+
+В окне **Поиск по заметкам** выберите **Папка** или **Тег**. Откроется обычный
+поиск вариантов Obsidian: начните вводить название; одновременно отображается
+не более 50 подсказок. Можно совместить одну папку и один тег. Папка включает
+подпапки; **Корень хранилища** — только заметки без папки. Вложенные теги и
+разный регистр поддерживаются. Inline-теги и YAML-свойство `tags` берутся из
+кэша Obsidian только для допустимых заметок в индексе. Недоступные метаданные
+помечаются; при выбранном теге они не считаются совпадением.
+
+**Сбросить** очищает фильтры, сохраняя запрос. После смены области нажмите
+**Найти**. При изменении метаданных или исключений прежние результаты сбрасываются.
+История фильтров не сохраняется. Фильтры ограничивают поиск, а не индексацию;
+для приватных папок используйте исключения в настройках. Старый корректный индекс
+сохраняется, переиндексация только ради фильтров не требуется.

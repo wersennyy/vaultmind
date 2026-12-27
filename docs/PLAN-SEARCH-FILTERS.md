@@ -1,7 +1,7 @@
 # План фильтров поиска / Search filter plan
 
-Статус: проект решения от 2026-12-27. Функция не реализована и не опубликована.
-Базовый релиз — 0.4.1. Номер следующей версии будет выбран при подготовке выпуска.
+Статус: реализовано в подготовке 0.5.0 от 2026-12-27. Состояние публикации и проверок — в REVIEW-0.5.0.md.
+Базовый релиз — 0.4.1. Новая версия — 0.5.0.
 
 ## Что увидит пользователь
 
@@ -100,8 +100,8 @@ RU/EN, светлую/тёмную темы и узкую компоновку �
 не заменяет проверку браузерной совместимости CSS. До тега сверить схему и assets;
 новый рейтинг подтверждать только после новой проверки Community.
 
-Отзыв пользователя о 0.4.1 на Mac пока отсутствует. План готов к обсуждению,
-но его наличие не означает приёмку интерфейса или публикацию новой функции.
+Макет фильтров одобрен пользователем. Реализация и проверки описаны в
+REVIEW-0.5.0.md; одобрение макета не заменяет проверку настоящего Obsidian.
 
 ## English summary
 
@@ -110,4 +110,4 @@ while keeping the current result cards. Filter eligible indexed paths before
 ranking. Read inline/frontmatter tags from the Obsidian metadata cache only for
 allowed existing files, distinguish missing metadata from no tags, and never
 persist query/filter history or add a new index schema for this feature.
-This is design work only; released 0.4.1 behavior is unchanged.
+Implemented for 0.5.0; see REVIEW-0.5.0.md for validation and release status.

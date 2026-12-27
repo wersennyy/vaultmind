@@ -40,7 +40,7 @@ class Element {
 
 async function fixture(saved: unknown = null, version = "1.16.0") {
   const state: any = { saved, version, settingsTabs: [], rows: [], reads: [], languageReads: 0, saves: [], notices: [], texts: [], timers: new Map(), nextTimer: 0,
-    handlers: new Map(), modelHook: null, failSave: false, modals: [], opened: [],
+    handlers: new Map(), metadata: new Map(), metadataReads: [], cacheHandlers: new Map(), modelHook: null, failSave: false, modals: [], opened: [],
     createElement: (tag: string) => new Element(tag) };
   const output = await build({
     entryPoints: [fileURLToPath(new URL("../src/main.ts", import.meta.url))],
@@ -62,6 +62,12 @@ async function fixture(saved: unknown = null, version = "1.16.0") {
           if (!requireApiVersion('1.8.7')) throw new Error('Unsupported language API');
           state.languageReads++; return 'en';
         };
+        export const getAllTags = cache => {
+          if (Object.hasOwn(cache, 'raw')) return cache.raw;
+          const inline=(cache.tags ?? []).map(item=>item.tag);
+          const front=cache.frontmatter?.tags ?? [];
+          return [...inline, ...front.map(tag=>tag.startsWith('#') ? tag : '#'+tag)];
+        };
         export const normalizePath = path => path.normalize();
         export class Notice { constructor(text) { state.notices.push(text); } }
         export class Modal {
@@ -69,6 +75,11 @@ async function fixture(saved: unknown = null, version = "1.16.0") {
           setTitle(text) { this.title = text; }
           open() { state.modals.push(this); this.onOpen(); }
           close() { this.onClose?.(); }
+          onClose() {}
+        }
+        export class SuggestModal extends Modal {
+          setPlaceholder(text) { this.placeholder=text; return this; }
+          onOpen() {}
         }
         class Control {
           setValue(value) { this.value = value; return this; }
@@ -137,6 +148,13 @@ async function fixture(saved: unknown = null, version = "1.16.0") {
     getFileByPath: (path: string) => files.get(path),
     cachedRead: async (file: { path: string }) => { state.reads.push(file.path); return notes.get(file.path); },
     on: (event: string, handler: (...args: any[]) => void) => { state.handlers.set(event, handler); return {}; },
+  }, metadataCache: {
+    getFileCache: (file: {path:string}) => { state.metadataReads.push(file.path); return state.metadata.has(file.path) ? state.metadata.get(file.path) : {}; },
+    on: (event: string, handler: () => void) => {
+      if (!state.cacheHandlers.has(event)) state.cacheHandlers.set(event, new Set());
+      state.cacheHandlers.get(event).add(handler); return {event,handler};
+    },
+    offref: (ref: any) => state.cacheHandlers.get(ref.event).delete(ref.handler),
   }, workspace: { onLayoutReady: (callback: () => void) => callback(),
     getLeaf: () => ({ openFile: async (file: unknown, options: unknown) => { state.opened.push({ file, options }); } }),
   } };
@@ -506,4 +524,98 @@ test("preview folder names remain literal and long exclusion lists stay bounded"
   assert.ok(!preview.contentEl.all().some((element: Element) => element.tag === "img"));
   assert.equal(preview.contentEl.all().filter((element: Element) => element.tag === "li").length, 11);
   assert.equal(state.reads.length, 0);
+});
+
+async function scopedFixture() {
+  const f=await fixture();f.files.clear();f.notes.clear();
+  f.edit('Work/A.md','# A\n\nAllowed original');f.edit('Work-other/B.md','# B\n\nOther original');
+  f.state.metadata.set('Work/A.md',{tags:[{tag:'#Project/Notes'}],frontmatter:{tags:['study']}});
+  f.state.metadata.set('Work-other/B.md',{tags:[{tag:'#projected'}]});
+  await f.plugin.updateIndex(false);f.state.commands.get('search-notes').callback();
+  return {...f,modal:f.state.modals.at(-1)};
+}
+function pickScope(f:any,kind:number,label:string){
+  const buttons=f.modal.contentEl.all().filter((e:Element)=>e.cls==='vaultmind-filter-button');
+  buttons[kind].handlers.get('click')({});const picker=f.state.modals.at(-1);
+  const choice=picker.getSuggestions(label).find((c:any)=>c.label.toLowerCase()===label.toLowerCase());
+  assert.ok(choice,`Choice missing: ${label}`);picker.onChooseSuggestion(choice);
+}
+async function submitScope(f:any,query='original'){
+  f.modal.contentEl.all().find((e:Element)=>e.tag==='input').value=query;
+  f.modal.contentEl.all().find((e:Element)=>e.tag==='form').handlers.get('submit')({preventDefault(){}});
+  await new Promise(resolve=>setImmediate(resolve));
+}
+
+test('folder and tag selection is applied before ranking while the index and settings stay unchanged',async()=>{
+  const f=await scopedFixture();const saved=JSON.stringify(f.plugin.index);const reads=f.state.reads.length;
+  pickScope(f,0,'Work');pickScope(f,1,'#Project');assert.equal(f.state.reads.length,reads);
+  await submitScope(f,'Other');const cards=f.modal.contentEl.querySelectorAll();
+  assert.equal(cards.length,1);assert.match(textOf(cards[0]),/Work\/A.md/);
+  assert.equal(JSON.stringify(f.plugin.index),saved);
+  await f.plugin.persist();assert.ok(!JSON.stringify(f.state.saves.at(-1).settings).includes('Project'));
+});
+test('root empty scope never invokes the model and reset restores all indexed notes',async()=>{
+  const f=await scopedFixture();const calls=f.state.texts.length;
+  pickScope(f,0,'Vault root');await submitScope(f);
+  assert.equal(f.state.texts.length,calls);assert.equal(f.modal.contentEl.querySelectorAll().length,0);
+  buttonNamed(f.modal,'Reset').handlers.get('click')!({});await submitScope(f);
+  assert.equal(f.modal.contentEl.querySelectorAll().length,2);
+});
+test('inline and frontmatter tags are offered through the same safe metadata adapter',async()=>{
+  const f=await scopedFixture();pickScope(f,1,'#study');await submitScope(f);
+  assert.equal(f.modal.contentEl.querySelectorAll().length,1);
+  assert.match(textOf(f.modal.contentEl.querySelectorAll()[0]),/Work\/A.md/);
+});
+test('excluded metadata and folder suggestions cannot leak through the picker',async()=>{
+  const f=await scopedFixture();f.plugin.setExcludedFolders(['Work']);f.state.metadataReads.length=0;
+  const buttons=f.modal.contentEl.all().filter((e:Element)=>e.cls==='vaultmind-filter-button');
+  buttons[0].handlers.get('click')!({});const picker=f.state.modals.at(-1);
+  assert.ok(!picker.getSuggestions('').some((c:any)=>c.label==='Work'));
+  assert.ok(!f.state.metadataReads.includes('Work/A.md'));picker.close();
+});
+test('metadata changed during inference immediately invalidates results and listeners are removed on close',async()=>{
+  const f=await scopedFixture();pickScope(f,1,'#Project');
+  f.state.modelHook=()=>{f.state.metadata.set('Work/A.md',{tags:[]});for(const cb of f.state.cacheHandlers.get('changed'))cb();};
+  await submitScope(f);assert.equal(f.modal.contentEl.querySelectorAll().length,0);
+  f.modal.close();for(const handlers of f.state.cacheHandlers.values())assert.equal(handlers.size,0);
+});
+test('the final metadata signature also rejects changes when a host event was missed',async()=>{
+  const f=await scopedFixture();pickScope(f,1,'#Project');
+  f.state.modelHook=()=>f.state.metadata.set('Work/A.md',{tags:[]});
+  await submitScope(f);assert.equal(f.modal.contentEl.querySelectorAll().length,0);
+});
+test('unknown metadata remains searchable without a tag filter and is clearly disclosed',async()=>{
+  const f=await scopedFixture();f.state.metadata.set('Work/A.md',null);
+  await submitScope(f);assert.equal(f.modal.contentEl.querySelectorAll().length,2);
+  assert.match(textOf(f.modal.contentEl),/unavailable tag metadata/);
+});
+test('tag labels and folder names remain literal and suggestions are bounded and searchable',async()=>{
+  const f=await scopedFixture();f.state.metadata.set('Work/A.md',{raw:['#<img>',...Array.from({length:80},(_,i)=>'#tag'+i)]});
+  const tagButton=f.modal.contentEl.all().filter((e:Element)=>e.cls==='vaultmind-filter-button')[1];tagButton.handlers.get('click')!({});
+  const picker=f.state.modals.at(-1);assert.equal(picker.getSuggestions('').length,50);
+  const item=picker.getSuggestions('#<img>')[0];const el=new Element('div');picker.renderSuggestion(item,el);
+  assert.equal(el.text,'#<img>');assert.equal(el.children.length,0);
+  picker.onChooseSuggestion(item);await submitScope(f);assert.equal(f.modal.contentEl.querySelectorAll().length,1);
+});
+test('unloading the plugin closes the search and picker and prevents a late selection',async()=>{
+  const f=await scopedFixture();const button=f.modal.contentEl.all().filter((e:Element)=>e.cls==='vaultmind-filter-button')[0];
+  button.handlers.get('click')!({});const picker=f.state.modals.at(-1),choice=picker.getSuggestions('Work')[0];
+  f.plugin.onunload();picker.onChooseSuggestion(choice);
+  assert.equal(f.modal.contentEl.children.length,0);for(const h of f.state.cacheHandlers.values())assert.equal(h.size,0);
+});
+
+test('closed search forms and picker buttons cannot perform late reads or inference',async()=>{
+  const f=await scopedFixture();const form=f.modal.contentEl.all().find((e:Element)=>e.tag==='form');
+  const input=f.modal.contentEl.all().find((e:Element)=>e.tag==='input');input.value='original';
+  const button=f.modal.contentEl.all().find((e:Element)=>e.cls==='vaultmind-filter-button');
+  f.modal.close();const calls=f.state.texts.length,reads=f.state.metadataReads.length;
+  form.handlers.get('submit')({preventDefault(){}});button.handlers.get('click')({});
+  await new Promise(resolve=>setImmediate(resolve));assert.equal(f.state.texts.length,calls);assert.equal(f.state.metadataReads.length,reads);
+});
+test('opening a card rechecks the chosen tag after the asynchronous note read',async()=>{
+  const f=await scopedFixture();pickScope(f,1,'#Project');await submitScope(f);
+  const card=f.modal.contentEl.querySelectorAll()[0];let release!:(value:string)=>void;
+  f.plugin.app.vault.cachedRead=()=>new Promise<string>(resolve=>{release=resolve;});
+  card.handlers.get('click')!({});f.state.metadata.set('Work/A.md',{tags:[]});release('# A\n\nAllowed original');
+  await new Promise(resolve=>setImmediate(resolve));assert.equal(f.state.opened.length,0);
 });

@@ -1,6 +1,11 @@
 import type { Language } from "./settings.ts";
 
 const en = {
+  filterFolder: "Folder", filterTag: "Tag", allFolders: "All folders", allTags: "All tags",
+  rootFolder: "Vault root", resetFilters: "Reset", chooseFolder: "Find a folder…", chooseTag: "Find a tag…",
+  emptyScope: "No indexed notes in this scope. Reset the filters or update the index.",
+  scopeChanged: "Search scope changed. Run the search again.",
+  metadataPending: "Notes with unavailable tag metadata",
   previewTitle: "Review indexing",
   previewDownload: "First use downloads the model (~118 MB) and supporting files from Hugging Face and jsDelivr. Cancelling may not stop the download immediately.",
   previewNotes: "Notes to process", sourceSize: "Note source size", previewExcluded: "Excluded by folder",
@@ -42,6 +47,11 @@ const en = {
 };
 export type Message = keyof typeof en;
 const ru: Record<Message, string> = {
+  filterFolder: "Папка", filterTag: "Тег", allFolders: "Все папки", allTags: "Все теги",
+  rootFolder: "Корень хранилища", resetFilters: "Сбросить", chooseFolder: "Найти папку…", chooseTag: "Найти тег…",
+  emptyScope: "В этой области нет заметок в индексе. Сбросьте фильтры или обновите индекс.",
+  scopeChanged: "Область поиска изменилась. Выполните поиск ещё раз.",
+  metadataPending: "Заметок с недоступными метаданными тегов",
   previewTitle: "Перед индексацией",
   previewDownload: "Первый запуск скачает модель (~118 МБ) и дополнительные файлы с Hugging Face и jsDelivr. Отмена может не остановить загрузку сразу.",
   previewNotes: "Заметок к обработке", sourceSize: "Размер исходных заметок", previewExcluded: "Исключено по папкам",

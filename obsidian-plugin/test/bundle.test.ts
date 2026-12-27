@@ -18,7 +18,7 @@ for (const desktop of [false, true]) {
       require: (name: string) => {
         imports.push(name);
         assert.equal(name, "obsidian", "release must not load a native module");
-        return { Plugin: Host, Modal: Host, PluginSettingTab: Host };
+        return { Plugin: Host, Modal: Host, SuggestModal: Host, PluginSettingTab: Host };
       },
       URL, TextEncoder, TextDecoder, AbortController, WebAssembly,
       setTimeout, clearTimeout,

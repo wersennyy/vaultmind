@@ -16,7 +16,7 @@ read matching excerpts, and open the relevant section of a note.
 - Local multilingual search with no AI account or API key.
 - Optional updates after note changes, with unchanged embeddings reused.
 - Indexing preview with note counts, source size, folder exclusions and cancellation.
-- English/Russian search cards with match labels, word highlights and keyboard navigation.
+- Folder/tag filters, match labels, word highlights and keyboard navigation; English/Russian interface.
 
 **Start:** run **Update index**, review the scope and select **Start indexing**.
 Then run **Search notes** from the command palette.
@@ -39,7 +39,7 @@ sync or backups. Mobile behavior has not been verified.
 - Локальный мультиязычный поиск без аккаунта ИИ и API-ключа.
 - Обновление после изменений по желанию; готовые векторы используются повторно.
 - Предпросмотр индексации: число заметок, размер, исключения папок и отмена.
-- Русский/английский интерфейс; метки совпадений, подсветка слов и выбор с клавиатуры.
+- Фильтры папки/тега, метки, подсветка и выбор с клавиатуры; русский/английский интерфейс.
 
 **Начало работы:** запустите **Обновить индекс**, проверьте объём и нажмите
 **Начать индексацию**. Затем откройте **Поиск по заметкам** через палитру команд. Язык и папки выбираются в **Настройки → VaultMind Local Search**.

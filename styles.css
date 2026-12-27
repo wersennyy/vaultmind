@@ -236,3 +236,40 @@
   .vaultmind-index-preview-modal .vaultmind-preview-stats { grid-template-columns: 1fr; }
   .vaultmind-index-preview-modal .vaultmind-preview-stat { padding: 10px 12px; }
 }
+
+.vaultmind-search-modal .vaultmind-search-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-shrink: 0;
+  min-width: 0;
+}
+.vaultmind-search-modal .vaultmind-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+.vaultmind-search-modal .vaultmind-filter-label {
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
+.vaultmind-search-modal .vaultmind-filter-button {
+  display: block;
+  width: 100%;
+  height: 40px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vaultmind-search-modal .vaultmind-filter-reset {
+  flex-shrink: 0;
+  height: 40px;
+}
+@media (max-width: 480px) {
+  .vaultmind-search-modal .vaultmind-search-filters { flex-wrap: wrap; }
+  .vaultmind-search-modal .vaultmind-filter-field { flex-basis: 100%; }
+  .vaultmind-search-modal .vaultmind-filter-reset { margin-left: auto; }
+}

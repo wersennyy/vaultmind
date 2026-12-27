@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0 (plugin)
+
+- Add transient folder/tag filters with searchable Obsidian pickers and Reset.
+- Apply folder boundaries and case-insensitive nested tags before ranking.
+- Use metadata only for eligible indexed files; disclose unavailable tag metadata.
+- Invalidate stale search results on metadata, index and privacy changes; recheck scope before opening notes.
+- Keep result-card presentation, schema-1 indexes and model/runtime versions.
+- Add adversarial metadata, lifetime, filter-intersection and race regression tests.
+
+Фильтры папки и тега работают только в окне поиска. История не сохраняется;
+исключения имеют приоритет. Карточки и формат индекса сохранены.
+
 ## 0.4.1 (plugin)
 
 - Remove optional box-decoration-break declarations flagged by Community CSS compatibility checks.
