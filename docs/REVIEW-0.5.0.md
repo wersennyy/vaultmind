@@ -1,6 +1,6 @@
 # 0.5.0 filters: security and validation
 
-Prepared 2026-12-27. Publication evidence is recorded after the release workflow.
+Published 2026-12-27: [VaultMind Local Search 0.5.0](https://github.com/wersennyy/vaultmind/releases/tag/0.5.0).
 Baseline: 0.4.1. Minimum Obsidian: 1.8.0. Python CLI: 0.2.3. No new dependencies,
 model revisions, runtime downloads or index schema changes.
 
@@ -61,6 +61,31 @@ Filters limit search, not indexing. Index exclusions remain the privacy control.
 There is no claim of an independently completed Community review until the
 public listing or authenticated report confirms this version.
 
+## Publication verification
+
+Release commit: `9fa587dbf3a9ed53179e3c370a279c1b018913b7`.
+[Release workflow 52088496189](https://github.com/wersennyy/vaultmind/actions/runs/52088496189)
+completed successfully. Draft title, notes, tag target and asset digests were
+checked before publication; published files were downloaded without credentials
+and matched the local build byte-for-byte. The release is stable and marked Latest.
+
+| Asset | SHA-256 |
+| --- | --- |
+| `main.js` | `c575fc8aea599e90fc6b6395cc338936ef4597ef3660c552cc03b2bb50d0b8de` |
+| `manifest.json` | `a4353a1a4ce307c9391e2c93fabb3cefd39a927386ec8f1f4fec24a841163b6c` |
+| `styles.css` | `3603da90a6763de9d5aae17672ac98cc8d58e0bcabcaa06765a869bac8e41beb` |
+
+[Platform run 52088470265](https://github.com/wersennyy/vaultmind/actions/runs/52088470265)
+passed the Windows/Ubuntu plugin and Python-core jobs; macOS jobs were still
+queued at release verification. Local Mac checks above passed. This is not a
+claim that the entire remote matrix completed successfully.
+
+The public Community listing was fetched after GitHub publication and still
+reported **Current version 0.4.1 / Review Passed**. That is the previous release,
+not approval of 0.5.0. No authenticated Community owner-dashboard/browser tool
+was available in this session, so catalog detection and a new 0.5.0 review are
+not confirmed. The existing published release and its rating were not changed.
+
 ## Русский
 
 Проверка безопасности дизайна проведена до реализации. Исключения имеют
@@ -71,4 +96,6 @@ public listing or authenticated report confirms this version.
 Локально прошли 73 теста плагина, 21 Python-тест, линтер, типы и сборка. Аудиты
 зависимостей не нашли известных уязвимостей в проверенных версиях. Это не
 гарантия абсолютной безопасности. Проверка личного Obsidian и мобильных устройств
-не проводилась. Публикация, CI и статус Community фиксируются отдельно.
+не проводилась. Версия 0.5.0 опубликована на GitHub, три файла проверены по SHA-256.
+Windows/Linux CI успешен; macOS в CI пока в очереди. Публичный каталог ещё
+показывает 0.4.1, поэтому новый Review для 0.5.0 не заявляется.

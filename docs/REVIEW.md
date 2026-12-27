@@ -1,9 +1,11 @@
 # VaultMind review / Проверка VaultMind
 
-## 0.5.0 filter validation
+## 0.5.0 publication and filter validation
 
 See [the filter security review](REVIEW-0.5.0.md) for the pre-implementation
-threat model, 73 plugin tests, dependency checks and publication status.
+threat model, 73 plugin tests, dependency checks and verified publication.
+GitHub 0.5.0 is stable Latest; Community detection/review of this version is
+not yet confirmed.
 The release records below retain their historical versions and scope.
 
 ## Follow-up — 2026-12-27
