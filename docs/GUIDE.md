@@ -120,9 +120,13 @@ VaultMind uses the visible link label for keyword matching. To distinguish real
 headings called «Основное» or «Введение» from older generated labels, run **Update
 index** once after upgrading if you use those headings.
 
-For phrases, VaultMind keeps passages that contain all query words or have
-sufficient semantic similarity. It can return an empty list. A paraphrase with
-little word overlap may be missed. Try a word from the note or add context.
+For phrases, VaultMind considers both words and meaning. It treats Russian
+`е` and `ё` as supporting evidence in longer words. If the first search is
+empty, a small local vocabulary can suggest a different spelling or a related
+phrase, such as `Wi-Fi` for `вайфаю`. VaultMind tries at most once more in the
+selected scope. A passage must contain a suggested term and pass the similarity
+check. Highlights reflect the words you typed. If a paraphrase still misses,
+try a word from the note or add context.
 Results show up to five distinct notes.
 Use Up/Down to select results
 and Enter to open the corresponding heading in the current note.
@@ -341,9 +345,12 @@ Face. Самый большой файл весит около 118 МБ; фай�
 **Обновить индекс** после перехода со старой версии, чтобы отличить их
 от служебных подписей.
 
-Для фразы VaultMind оставляет фрагменты, где есть все слова запроса или
-достаточная близость по смыслу. Выдача может быть пустой. Если перефразированный
-запрос пропустил нужную заметку, попробуй слово из текста или уточни вопрос.
+Для фраз VaultMind учитывает слова и смысл. В длинных словах «е» и «ё»
+считаются дополнительным признаком совпадения. Если выдача пуста, плагин
+может один раз уточнить запрос по небольшому локальному словарю. Например,
+для «вайфаю» он добавит `Wi-Fi`. Повторный поиск работает в тех же папках
+и с теми же тегами. Фрагмент должен содержать слово из подсказки и пройти
+проверку сходства. Подсветка показывает слова исходного запроса.
 Выдача содержит до пяти разных заметок.
 Стрелки выбирают результат, Enter открывает соответствующий заголовок.
 

@@ -5,7 +5,9 @@
 - Show an empty result for absent words and discard stale cards when the query changes.
 - Filter weak semantic results on phrases and keep passages containing every query word.
 - Match technical identifiers, normalize composed Unicode and ignore generated section labels.
-- Exercise 89 synthetic queries against the real WASM model in the opt-in search check.
+- Retry empty phrase searches once with local vocabulary hints and require evidence in the candidate passage.
+- Consider е/ё spelling variants as partial support for longer Russian words in phrases.
+- Exercise 89 baseline queries and 12 extra variations against the real WASM model in the opt-in search check.
 - Skip model inference for single words and keep semantic search for phrases and questions.
 
 Запрос из одного слова ищет его целиком без учёта регистра. Если слова нет

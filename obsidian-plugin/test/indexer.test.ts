@@ -45,6 +45,30 @@ test("whole-word search on a saved index skips model loading even when inference
   assert.equal(state.texts.length, 0);
 });
 
+test("phrase expansion runs only on an empty first pass and requires visible support", async () => {
+  const { api, state } = await loadIndexer();
+  const chunk = { title: "Техника", path: "Техника.md", section: "Дом", text: "Пароль Wi-Fi", embedding: [0.47, 0.88] };
+  const index = { chunks: [chunk] };
+  const hits = await api.searchIndex(index, "настройка вайфая");
+  assert.equal(hits.length, 1);
+  assert.deepEqual(Array.from(hits[0].matchedTerms), []);
+  assert.equal(state.texts.length, 2);
+  assert.match(state.texts[1][0], /Wi-Fi/);
+  state.texts.length = 0;
+  assert.equal((await api.searchIndex(index, "пароль Wi-Fi")).length, 1);
+  assert.equal(state.texts.length, 1);
+  assert.equal((await api.searchIndex(index, "как настроить асус")).length, 0);
+  assert.equal(state.texts.length, 2);
+  assert.equal((await api.searchIndex(index, "вайфай")).length, 0);
+  assert.equal(state.texts.length, 2);
+  const filtered = { chunks: [{ ...chunk, title: "Работа", text: "Только рабочие вопросы", embedding: [0.35, 0.94] }] };
+  assert.equal((await api.searchIndex(filtered, "настройка вайфая")).length, 0);
+  assert.equal(state.texts.length, 4);
+  const long = "x".repeat(990) + " laptop";
+  assert.equal((await api.searchIndex(index, long)).length, 0);
+  assert.equal(state.texts.length, 5);
+});
+
 test("indexes only eligible vault notes and uses a local WASM model", async () => {
   const { api, state } = await loadIndexer();
   const read: string[] = [];

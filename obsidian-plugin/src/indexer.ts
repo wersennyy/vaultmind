@@ -3,7 +3,7 @@ import { App } from "obsidian";
 import { chunkMarkdown, NoteChunk } from "./chunker";
 import { rankChunks, SearchResult } from "./ranking";
 import { isIndexablePath } from "./index-plan";
-import { MAX_QUERY_LENGTH, queryTerms } from "./matching";
+import { MAX_QUERY_LENGTH, indexedTerms, phraseHints, queryTerms } from "./matching";
 
 export const MODEL_ID = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
 export const MODEL_REVISION = "2c4055b";
@@ -197,5 +197,14 @@ export async function searchIndex(
   const extractor = await getExtractor();
   const [queryVector] = await embedBatch(extractor, [query]);
 
-  return rankChunks(index.chunks, queryVector, limit, query);
+  const results = rankChunks(index.chunks, queryVector, limit, query);
+  if (results.length) return results;
+
+  const hints = phraseHints(terms);
+  if (!hints.length) return [];
+  const clarification = hints.join(", ");
+  const expanded = `${query} (${clarification})`;
+  if (expanded.length > MAX_QUERY_LENGTH) return [];
+  const [expandedVector] = await embedBatch(extractor, [expanded]);
+  return rankChunks(index.chunks, expandedVector, limit, query, indexedTerms(clarification));
 }

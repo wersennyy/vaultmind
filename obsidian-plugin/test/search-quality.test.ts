@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { chunkMarkdown } from "../src/chunker.ts";
-import { highlightParts, queryTerms } from "../src/matching.ts";
+import { highlightParts, queryTerms, phraseHints } from "../src/matching.ts";
 import { rankChunks } from "../src/ranking.ts";
 import { distinctNotes } from "../src/presentation.ts";
 
@@ -143,4 +143,41 @@ test("only the top distinct notes survive a dense set of unrelated semantic cand
   const results = rankChunks(pool, [1, 0], 5, "как запускать контейнеры");
   assert.deepEqual(results.map((hit) => hit.title), ["Entry183"]);
   assert.deepEqual(rankChunks(pool, [0, -1], 5, "несуществующая тема"), []);
+});
+
+test("phrase hints require context and leave single terms literal", () => {
+  for (const phrase of ["шарлотка", "отложить встречу", "вайфай", "laptop", "асус", "где купить асус",
+    "как откладывать одежду", "концерт группы Шарлотка", "откладывать покупку", "скопить файлы"]) {
+    assert.deepEqual(phraseHints(queryTerms(phrase)), [], phrase);
+  }
+  for (const [phrase, expected] of [
+    ["рецепт шарлотки", "яблочный пирог"], ["скопить денег", "сбережения, накопления"],
+    ["доступ к ВАЙФАЮ", "Wi-Fi"],
+    ["laptop screen", "ноутбук"], ["где мой бэкап", "резервная копия"],
+  ]) assert.deepEqual(phraseHints(queryTerms(phrase)), [expected], phrase);
+});
+
+test("Russian spelling variants support phrases but keep literal matches and highlighting strict", () => {
+  const [counter] = note("Сводка.md", "Счётчики воды");
+  counter.embedding = [0.45, Math.sqrt(1 - 0.45 ** 2)];
+  assert.equal(rankChunks([counter], null, 5, "счетчики").length, 0);
+  assert.equal(rankChunks([counter], null, 5, "счётчики").length, 1);
+  const hits = rankChunks([counter], [1, 0], 5, "проверить счетчики");
+  assert.equal(hits.length, 1);
+  assert.deepEqual(hits[0].matchedTerms, []);
+  assert.equal(rankChunks([counter], [1, 0], 5, "проверить фильтры").length, 0);
+  const plain = { ...counter, text: "Счетчики воды" };
+  assert.equal(rankChunks([plain], [1, 0], 5, "проверить счётчики").length, 1);
+});
+
+test("a second pass needs both similarity and a local occurrence of a suggested term", () => {
+  const [weak] = note("Бумаги.md", "Ноутбук");
+  const [unrelated] = note("Праздник.md", "День рождения");
+  weak.embedding = [0.35, Math.sqrt(1 - 0.35 ** 2)];
+  const hints = new Set(["ноутбук"]);
+  assert.deepEqual(rankChunks([weak, unrelated], [1, 0], 5, "fix laptop", hints), []);
+  weak.embedding = [0.47, Math.sqrt(1 - 0.47 ** 2)];
+  const hits = rankChunks([weak, unrelated], [1, 0], 5, "fix laptop", hints);
+  assert.deepEqual(hits.map((hit) => hit.title), ["Бумаги"]);
+  assert.deepEqual(hits[0].matchedTerms, []);
 });

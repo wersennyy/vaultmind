@@ -172,12 +172,26 @@ try {
     }
   }
   console.log({ answerable, correct, absent, empty, misses, falseHits });
-  // Keep the original cross-language checks and guard absent brands independently
-  // of aggregate performance. Print the complete denominators before failing.
-  assert.ok(!misses.some(({query}) => ["docker", "как запускать приложения в контейнерах", "подготовка к экзаменам"].includes(query)));
-  assert.ok(!falseHits.some(({query}) => /асус|asus/i.test(query)));
-  assert.ok(correct / answerable >= 0.8, "Top result quality dropped on synthetic notes");
-  assert.ok(empty / absent >= 0.9, "Too many irrelevant results on absent topics");
+  assert.deepEqual(misses, [], "Expected the right note first for each covered query");
+  assert.deepEqual(falseHits, [], "Absent topics should produce empty results");
+
+  // Additional wording and ambiguous terms, reported separately from the original 89.
+  const variations = [
+    ["рецепт шарлотки", "Выпечка"], ["пароль от вайфая", "Сеть"],
+    ["доступ к вай-фаю", "Сеть"], ["как скопить денег", "Финансы"],
+    ["how to replace a laptop battery", "Ноутбук"], ["как передать показания счетчика", "Квартира"],
+    ["как отложить встречу", null], ["где выступает группа Шарлотка", null],
+    ["как починить принтер", null], ["как поменять пароль от банка", null],
+    ["ремонт двигателя ракеты", null], ["сколько стоит монитор асус", null],
+  ];
+  assert.equal(new Set([...cases, ...variations].map(([query]) => query)).size, cases.length + variations.length);
+  const variationsMissed = [];
+  for (const [query, expected] of variations) {
+    const [top] = await searchIndex(index, query, 5);
+    if ((top?.title ?? null) !== expected) variationsMissed.push({ query, expected, actual: top?.title ?? null });
+  }
+  console.log({ variations: variations.length, variationsMissed });
+  assert.deepEqual(variationsMissed, [], "Additional phrasing and ambiguity checks failed");
 } finally {
   await rm(temporary, { recursive: true, force: true });
 }

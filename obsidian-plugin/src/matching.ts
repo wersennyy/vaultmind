@@ -17,6 +17,46 @@ export function indexedTerms(text: string): Set<string> {
   return new Set((text.match(WORD) ?? []).map(folded));
 }
 
+// A small, local vocabulary for phrase searches only. Each entry supplies
+// alternative wording, never a document name, score or mandatory result.
+const phraseVocabulary = new Map([
+  ["laptop", "ноутбук"], ["laptops", "ноутбуки"],
+  ["smartphone", "смартфон"], ["headphones", "наушники"], ["printer", "принтер"],
+  ["backup", "резервная копия"], ["screenshot", "снимок экрана"],
+  ["wifi", "Wi-Fi"],
+  ["скриншот", "снимок экрана"], ["бэкап", "резервная копия"],
+  ["накопления", "сбережения"], ["сбережения", "накопления"],
+]);
+
+// Context-dependent senses need both a concept and a qualifier. For example,
+// "отложить встречу" is a scheduling question, not a financial one.
+const contextualHints = [
+  {
+    concept: /^(?:отложить|откладывать|скопить|копить|откладываю|откладываем)$/u,
+    context: /^(?:деньги|денег|средства|сумму|зарплату|доходы)$/u,
+    hint: "сбережения, накопления",
+  },
+  {
+    concept: /^шарлотк(?:а|и|у|е|ой|ою)$/u,
+    context: /^(?:пеку|пекут|печь|испечь|испеки|выпекать|рецепт|приготовить|готовить|выпечка)$/u,
+    hint: "яблочный пирог",
+  },
+];
+
+export function phraseHints(terms: ReadonlySet<string>): string[] {
+  if (terms.size < 2) return [];
+  const words = [...terms];
+  const hints = new Set<string>();
+  for (const word of words) {
+    const hint = /^вай-?фа(?:й|ю|я|ем|е)$/u.test(word) ? "Wi-Fi" : phraseVocabulary.get(word);
+    if (hint) hints.add(hint);
+  }
+  for (const { concept, context, hint } of contextualHints) {
+    if (words.some((word) => concept.test(word)) && words.some((word) => context.test(word))) hints.add(hint);
+  }
+  return [...hints].slice(0, 3);
+}
+
 export interface TextPart { text: string; matched: boolean }
 
 export function highlightParts(text: string, query: string): TextPart[] {

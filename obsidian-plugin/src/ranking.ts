@@ -17,6 +17,7 @@ export function rankChunks(
   queryVector: number[] | null,
   limit = 5,
   query = "",
+  hints: ReadonlySet<string> = new Set(),
 ): SearchResult[] {
   if (!Number.isInteger(limit) || limit < 1) {
     throw new Error("Количество результатов должно быть целым числом больше нуля.");
@@ -25,6 +26,10 @@ export function rankChunks(
   const terms = [...queryTerms(query)];
   if (!terms.length && (query.length || queryVector === null)) return [];
   const exact = terms.length === 1;
+  const supportTerms = [...hints].filter((term) => term.length >= 4);
+  if (hints.size && !supportTerms.length) return [];
+  const spellings = new Set(terms.filter((term) => !exact && term.length >= 5 && /[её]/u.test(term))
+    .map((term) => term.replaceAll("ё", "е")));
   if (queryVector && (!queryVector.length || !queryVector.every(Number.isFinite))) {
     throw new Error("Поисковый вектор должен содержать конечные числа.");
   }
@@ -50,7 +55,18 @@ export function rankChunks(
     } else if (queryVector) {
       const similarity = vector.reduce((sum, value, index) => sum + value * queryVector[index], 0);
       const allWords = terms.length > 0 && matchedTerms.length === terms.length;
-      const supported = matchedTerms.some((term) => term.length >= 4);
+      // Orthography and alternative wording are evidence for the partial
+      // threshold only. Highlight and score literal query words separately.
+      const fields = [title, section, body];
+      const confirmedHint = supportTerms.some((hint) => fields.some((field) => field.has(hint)));
+      if (hints.size && !confirmedHint) continue;
+      const supported = confirmedHint || matchedTerms.some((term) => term.length >= 4)
+        || (spellings.size > 0 && fields.some((field) => {
+          for (const word of field) {
+            if (spellings.has(word.replaceAll("ё", "е"))) return true;
+          }
+          return false;
+        }));
       const minimum = supported ? MIN_PARTIAL_SIMILARITY : MIN_SEMANTIC_SIMILARITY;
       if (!Number.isFinite(similarity)) continue;
       if (terms.length && !allWords && similarity < minimum) continue;
