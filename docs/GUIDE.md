@@ -71,10 +71,13 @@ release files manually:
    that `vaultmind-local-search` folder.
 4. Restart Obsidian. In **Settings → Community plugins**, turn off Restricted
    Mode if prompted, then enable VaultMind Local Search under Installed plugins.
-5. Open the command palette (`Cmd+P` on macOS, `Ctrl+P` on Windows/Linux), run
-   **VaultMind Local Search: Update index**, and wait for indexing to finish.
-6. Run **VaultMind Local Search: Search notes**, enter a question, and select a result
-   to open its note.
+5. Press **Cmd+P** on macOS or **Ctrl+P** on Windows/Linux, type `VaultMind` and
+   select **Search notes**. You can also use the VaultMind magnifying glass in the ribbon.
+6. Choose **Review folders and size**. To exclude folders, cancel and apply your
+   exclusions in **Settings → VaultMind Local Search** before reopening the preview.
+7. Select **Start indexing**. Once VaultMind saves a nonempty index, search opens.
+   Enter a question and select a result to open the note.
+
 
 | System | Plugin folder inside your vault | Show hidden files |
 | --- | --- | --- |
@@ -278,9 +281,13 @@ macOS, Windows и Linux — отдельный установщик и терм�
 4. Перезапусти Obsidian. В **Настройки → Сторонние плагины** отключи
    ограниченный режим, если Obsidian попросит, затем включи VaultMind Local
    Search в списке установленных плагинов.
-5. Открой палитру команд (`Cmd+P` на macOS, `Ctrl+P` на Windows/Linux), запусти
-   **VaultMind Local Search: Обновить индекс** и дождись завершения.
-6. Запусти **VaultMind Local Search: Поиск по заметкам**, введи вопрос и выбери результат.
+5. Нажми **⌘P** на Mac или **Ctrl+P** на Windows/Linux, введи `VaultMind` и выбери
+   **Поиск по заметкам**. Ещё можно нажать на лупу VaultMind на боковой панели.
+6. Нажми **Проверить папки и объём**. Чтобы исключить папки, отмени запуск, примени
+   исключения в **Настройки → VaultMind Local Search** и снова открой предпросмотр.
+7. Нажми **Начать индексацию**. Когда VaultMind сохранит индекс с фрагментами
+   заметок, откроется поиск. Введи вопрос и выбери результат, чтобы открыть заметку.
+
 
 | Система | Папка плагина внутри хранилища | Как показать скрытые файлы |
 | --- | --- | --- |

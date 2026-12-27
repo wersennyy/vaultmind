@@ -38,7 +38,7 @@ class Element {
   querySelectorAll(): Element[] { return this.all().filter((child) => child.tag === "button" && child.cls === "vaultmind-result"); }
 }
 
-async function fixture(saved: unknown = null, version = "1.16.0") {
+async function fixture(saved: unknown = null, version = "1.16.0", layoutReady = false) {
   const state: any = { saved, version, settingsTabs: [], rows: [], reads: [], languageReads: 0, saves: [], notices: [], texts: [], timers: new Map(), nextTimer: 0,
     handlers: new Map(), metadata: new Map(), metadataReads: [], cacheHandlers: new Map(), modelHook: null, failSave: false, modals: [], opened: [],
     createElement: (tag: string) => new Element(tag) };
@@ -155,7 +155,7 @@ async function fixture(saved: unknown = null, version = "1.16.0") {
       state.cacheHandlers.get(event).add(handler); return {event,handler};
     },
     offref: (ref: any) => state.cacheHandlers.get(ref.event).delete(ref.handler),
-  }, workspace: { onLayoutReady: (callback: () => void) => callback(),
+  }, workspace: { layoutReady, onLayoutReady: (callback: () => void) => callback(),
     getLeaf: () => ({ openFile: async (file: unknown, options: unknown) => { state.opened.push({ file, options }); } }),
   } };
   const plugin = new module.exports.default();
@@ -438,6 +438,19 @@ test("metadata errors show a dismissible failure and never begin indexing", asyn
   assert.equal(state.reads.length, 0);
 });
 
+test("enabling a fresh plugin in an open vault explains how to find search without opening a modal", async () => {
+  const fresh = await fixture(null, "1.16.0", true);
+  assert.match(fresh.state.notices.at(-1), /⌘P.*VaultMind.*Search notes/);
+  assert.equal(fresh.state.modals.length, 0);
+  assert.equal(fresh.state.saves.length, 0);
+  assert.equal(fresh.state.reads.length, 0);
+  assert.equal(fresh.state.texts.length, 0);
+  const existing = await fixture({ settings: { language: "en" } }, "1.16.0", true);
+  assert.equal(existing.state.notices.length, 0);
+  const startup = await fixture();
+  assert.equal(startup.state.notices.length, 0);
+});
+
 test("settings and the empty-search shortcut both open a preview rather than indexing", async () => {
   const first = await fixture();
   first.state.settingsTabs[0].update();
@@ -446,9 +459,62 @@ test("settings and the empty-search shortcut both open a preview rather than ind
   assert.equal(first.state.reads.length, 0);
   const second = await fixture();
   second.state.commands.get("search-notes").callback();
-  buttonNamed(second.state.modals.at(-1), "Update index").handlers.get("click")!({});
-  buttonNamed(second.state.modals.at(-1), "Start indexing");
+  const intro = second.state.modals.at(-1);
+  assert.match(textOf(intro.contentEl), /⌘P.*VaultMind.*Search notes/);
+  assert.match(textOf(intro.contentEl), /118 MB/);
+  assert.equal(intro.contentEl.all().some((el: Element) => el.tag === "input"), false);
+  const review = buttonNamed(intro, "Review folders and size");
+  review.handlers.get("click")!({});
+  const preview = second.state.modals.at(-1);
   assert.equal(second.state.reads.length, 0);
+  assert.equal(second.state.texts.length, 0);
+  assert.equal(second.state.saves.length, 0);
+  buttonNamed(preview, "Start indexing").handlers.get("click")!({});
+  await settleIndex(second.plugin);
+  const search = second.state.modals.at(-1);
+  assert.ok(search.contentEl.all().some((el: Element) => el.tag === "input"));
+  assert.equal(second.state.saves.at(-1).index.chunks.length, 2);
+  assert.equal(second.state.texts.flat().length, 2);
+  search.close();
+  second.state.commands.get("search-notes").callback();
+  assert.ok(second.state.modals.at(-1).contentEl.all().some((el: Element) => el.tag === "input"));
+});
+
+test("first search respects privacy lock, cancellation, failed saves and empty indexes", async () => {
+  const locked = await fixture({ settings: { privacyResetRequired: true } });
+  locked.state.commands.get("search-notes").callback();
+  const blocked = locked.state.modals.at(-1);
+  assert.match(textOf(blocked.contentEl), /exclusions/);
+  assert.equal(blocked.contentEl.all().some((el: Element) => el.tag === "button"), false);
+  for (const outcome of ["cancel", "failed", "empty"]) {
+    const { state, plugin } = await fixture();
+    if (outcome === "failed") state.failSave = true;
+    if (outcome === "empty") plugin.app.vault.getMarkdownFiles = () => [];
+    state.commands.get("search-notes").callback();
+    buttonNamed(state.modals.at(-1), "Review folders and size").handlers.get("click")!({});
+    const preview = state.modals.at(-1);
+    if (outcome === "empty") {
+      assert.match(textOf(preview.contentEl), /Add a Markdown note/);
+      assert.equal(preview.contentEl.all().some((el: Element) => el.text === "Start indexing"), false);
+    }
+    buttonNamed(preview, outcome === "failed" ? "Start indexing" : "Cancel").handlers.get("click")!({});
+    await settleIndex(plugin);
+    assert.equal(state.modals.length, outcome === "failed" ? 3 : 2);
+    if (outcome !== "failed") assert.equal(state.reads.length, 0);
+    state.commands.get("search-notes").callback();
+    buttonNamed(state.modals.at(-1), "Review folders and size");
+  }
+});
+
+test("Russian first search shows the command and opens a localized preview", async () => {
+  const { state } = await fixture({ settings: { language: "ru" } });
+  state.commands.get("search-notes").callback();
+  const intro = state.modals.at(-1);
+  assert.match(textOf(intro.contentEl), /⌘P.*VaultMind.*Поиск по заметкам/);
+  buttonNamed(intro, "Проверить папки и объём").handlers.get("click")!({});
+  buttonNamed(state.modals.at(-1), "Начать индексацию");
+  assert.equal(state.reads.length, 0);
+  assert.equal(state.texts.length, 0);
 });
 
 test("search cards show ranking signals and highlight literal text without creating note HTML", async () => {

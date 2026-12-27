@@ -18,8 +18,9 @@ read matching excerpts, and open the relevant section of a note.
 - Indexing preview with note counts, source size, folder exclusions and cancellation.
 - Folder/tag filters, match labels, word highlights and keyboard navigation; English/Russian interface.
 
-**Start:** run **Update index**, review the scope and select **Start indexing**.
-Then run **Search notes** from the command palette.
+**Start** — press **Cmd+P** on Mac or **Ctrl+P** on Windows/Linux, type
+`VaultMind` and choose **Search notes**. Review the folders and size, then choose
+**Start indexing**. Once the first notes are indexed, enter your question.
 Use **Settings → VaultMind Local Search** to choose language and folders.
 Automatic updates are off by default. Requires Obsidian 1.8.0 or newer.
 
@@ -42,8 +43,10 @@ sync or backups. Mobile behavior has not been verified.
 - Предпросмотр индексации: число заметок, размер, исключения папок и отмена.
 - Фильтры папки/тега, метки, подсветка и выбор с клавиатуры; русский/английский интерфейс.
 
-**Начало работы:** запустите **Обновить индекс**, проверьте объём и нажмите
-**Начать индексацию**. Затем откройте **Поиск по заметкам** через палитру команд. Язык и папки выбираются в **Настройки → VaultMind Local Search**.
+**Первый поиск** — нажмите **⌘P** на Mac или **Ctrl+P** на Windows/Linux, введите
+`VaultMind` и выберите **Поиск по заметкам**. Нажмите **Проверить папки и объём**,
+затем **Начать индексацию**. Когда индекс будет готов, введите запрос.
+Язык и папки выбираются в **Настройки → VaultMind Local Search**.
 Изначально автообновление выключено. Требуется Obsidian 1.8.0 или новее.
 
 При первом запуске скачиваются модель с Hugging Face (около 118 МБ и дополнительные

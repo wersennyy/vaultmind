@@ -52,6 +52,34 @@ class SearchModal extends Modal {
     const t = (key: Message) => this.plugin.t(key);
     this.contentEl.empty();
     this.modalEl.addClass("vaultmind-search-modal");
+    if (!this.plugin.index?.chunks.length) {
+      this.modalEl.addClass("vaultmind-first-search");
+      this.stops.push(this.plugin.watchSearch(() => {
+        if (!this.plugin.active) this.close();
+      }));
+      this.setTitle(`VaultMind · ${t("firstSearch")}`);
+      const message = (key: Message) => this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: t(key) });
+      if (this.plugin.settings.privacyResetRequired) {
+        message("privacyResetRequired");
+        return;
+      }
+      if (this.plugin.busy) {
+        message("busy");
+        return;
+      }
+      message("firstIndex");
+      message("firstPrivacy");
+      message("firstShortcut");
+      const review = this.contentEl.createEl("button", {
+        text: t("reviewIndex"), cls: "mod-cta vaultmind-review-index", attr: { type: "button" },
+      });
+      review.addEventListener("click", () => {
+        if (this.closed || !this.plugin.active) return;
+        this.close();
+        this.plugin.requestIndexUpdate(true);
+      });
+      return;
+    }
     this.setTitle("VaultMind");
     const form = this.contentEl.createEl("form", { cls: "vaultmind-search-form" });
     const input = form.createEl("input", { type: "search", placeholder: t("placeholder") });
@@ -121,11 +149,8 @@ class SearchModal extends Modal {
     reset.addEventListener("click", () => { if (this.closed || !this.plugin.active) return; scope = defaultScope(); invalidate(); labels(); status(catalog()); });
     this.permitted = (path) => !this.closed && this.plugin.active && this.plugin.isEligible(path) && scopedPaths(catalog(), scope).has(path);
     labels(); status(catalog());
-    resultsEl.createEl("p", { cls: "vaultmind-search-message", text: t(this.plugin.index ? "welcome" : "noIndex") });
-    if (!this.plugin.index) {
-      resultsEl.createEl("p", { cls: "vaultmind-search-message", text: t("modelConsent") });
-      resultsEl.createEl("button", { text: t("index") }).addEventListener("click", () => { this.close(); this.plugin.requestIndexUpdate(); });
-    } else if (this.plugin.dirty) resultsEl.createEl("p", { cls: "vaultmind-search-message", text: t("stale") });
+    resultsEl.createEl("p", { cls: "vaultmind-search-message", text: t("welcome") });
+    if (this.plugin.dirty) resultsEl.createEl("p", { cls: "vaultmind-search-message", text: t("stale") });
     this.stops.push(this.plugin.watchSearch(invalidate));
     const cache = this.app.metadataCache;
     if (cache?.on) {
@@ -218,7 +243,11 @@ class SearchModal extends Modal {
 class IndexPreviewModal extends Modal {
   private plan!: IndexPlan;
   private closed = false;
-  constructor(private readonly plugin: VaultMindPlugin, private readonly released: () => void) { super(plugin.app); }
+  constructor(
+    private readonly plugin: VaultMindPlugin,
+    private readonly released: () => void,
+    private readonly openSearchWhenReady: boolean,
+  ) { super(plugin.app); }
   onOpen(): void {
     this.closed = false;
     this.modalEl.addClass("vaultmind-index-preview-modal");
@@ -253,13 +282,17 @@ class IndexPreviewModal extends Modal {
       for (const folder of this.plan.folders.slice(0, 10)) list.createEl("li", { text: folder.length > 200 ? `${folder.slice(0, 200)}…` : folder });
       if (this.plan.folders.length > 10) list.createEl("li", { text: `${t("moreFolders")}: ${this.plan.folders.length - 10}` });
     } else this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: t("noExclusions") });
-    if (!this.plan.notes) this.contentEl.createEl("p", { cls: "vaultmind-preview-warning", text: t("previewEmpty") });
+    const emptyStart = !this.plan.notes && !this.plugin.index?.chunks.length;
+    if (!this.plan.notes) {
+      this.contentEl.createEl("p", { cls: "vaultmind-preview-warning", text: t(emptyStart ? "firstEmpty" : "previewEmpty") });
+    }
     if (this.plan.large) this.contentEl.createEl("p", { cls: "vaultmind-preview-warning", text: t("largeVault") });
     if (this.plan.notes) this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: t("previewDownload") });
     this.contentEl.createEl("p", { cls: "vaultmind-search-message", text: t("privacy") });
     const actions = this.contentEl.createDiv({ cls: "vaultmind-preview-actions" });
     const cancel = actions.createEl("button", { text: t("cancel"), attr: { type: "button" } });
     cancel.addEventListener("click", () => this.close());
+    if (emptyStart) { cancel.focus(); return; }
     const start = actions.createEl("button", { cls: "mod-cta", text: t("startIndex"), attr: { type: "button" } });
     start.addEventListener("click", () => {
       if (this.closed) return;
@@ -269,7 +302,7 @@ class IndexPreviewModal extends Modal {
         if (this.plugin.indexPlan().signature !== this.plan.signature) { this.render(true); return; }
       } catch { new Notice(t("previewFailed")); return; }
       this.close();
-      void this.plugin.updateIndex(true);
+      void this.plugin.updateIndex(true, this.openSearchWhenReady);
     });
     cancel.focus();
   }
@@ -367,7 +400,7 @@ class VaultMindSettingsTab extends PluginSettingTab {
           }));
       } },
       { name: t("status"), desc: this.plugin.status(), render: (setting) => {
-        setting.addButton((button) => button.setButtonText(t("index")).setDisabled(this.plugin.busy)
+        setting.addButton((button) => button.setButtonText(t(this.plugin.index ? "index" : "reviewIndex")).setDisabled(this.plugin.busy)
           .onClick(() => { this.plugin.requestIndexUpdate(); }));
       } },
       { name: t("clear"), desc: t("clearHint"), render: (setting) => {
@@ -405,7 +438,8 @@ export default class VaultMindPlugin extends Plugin {
   }
   status(): string {
     if (this.busy) return this.t("busy");
-    if (!this.index) return this.t("notReady");
+    if (this.settings.privacyResetRequired) return this.t("privacyResetRequired");
+    if (!this.index) return `${this.t("notReady")}\n${this.t("firstShortcut")}`;
     const notes = new Set(this.index.chunks.map((chunk) => chunk.path)).size;
     const date = new Date(this.index.updatedAt);
     return `${this.t("notes")}: ${notes} · ${this.t("passages")}: ${this.index.chunks.length}\n`
@@ -425,6 +459,7 @@ export default class VaultMindPlugin extends Plugin {
       this.index = { ...candidate, chunks: candidate.chunks.filter((chunk) => this.isEligible(chunk.path)) };
     }
     this.refreshCommands();
+    if (saved === null && this.app.workspace.layoutReady) new Notice(this.t("firstShortcut"), 12000);
     this.addSettingTab(new VaultMindSettingsTab(this));
     this.addRibbonIcon("search", "VaultMind", () => new SearchModal(this).open());
     this.app.workspace.onLayoutReady(() => {
@@ -507,14 +542,14 @@ export default class VaultMindPlugin extends Plugin {
     const plan = createIndexPlan(this.app.vault.getMarkdownFiles(), this.app.vault.configDir, this.settings.excludedFolders);
     return { ...plan, signature: JSON.stringify([plan.signature, this.generation]) };
   }
-  requestIndexUpdate(): void {
+  requestIndexUpdate(openSearchWhenReady = false): void {
     if (this.busy || this.unloaded || this.preview) return;
     if (this.settings.privacyResetRequired) { new Notice(this.t("privacyResetRequired"), 10000); return; }
-    const preview = new IndexPreviewModal(this, () => { if (this.preview === preview) this.preview = null; });
+    const preview = new IndexPreviewModal(this, () => { if (this.preview === preview) this.preview = null; }, openSearchWhenReady);
     this.preview = preview;
     preview.open();
   }
-  async updateIndex(manual: boolean): Promise<void> {
+  async updateIndex(manual: boolean, openSearchWhenReady = false): Promise<void> {
     if (this.busy || this.unloaded) return;
     if (this.settings.privacyResetRequired) {
       new Notice(this.t("privacyResetRequired"), 10000);
@@ -531,6 +566,7 @@ export default class VaultMindPlugin extends Plugin {
     const full = manual || this.fullRefresh;
     this.changes.clear();
     let succeeded = false;
+    let showSearch = false;
     try {
       const next = await buildIndex(this.app, (done, total) => {
         modal?.update(`${this.t("embedding")}: ${done} / ${total}`);
@@ -558,6 +594,8 @@ export default class VaultMindPlugin extends Plugin {
       }
       succeeded = true;
       if (generation === this.generation) { this.fullRefresh = false; this.dirty = false; }
+      showSearch = openSearchWhenReady && !controller.signal.aborted && this.index === next && next.chunks.length > 0
+        && generation === this.generation && !this.settings.privacyResetRequired;
       if (manual) new Notice(`${this.t("ready")}. ${this.t("notes")}: ${new Set(next.chunks.map((chunk) => chunk.path)).size}.`);
     } catch {
       // Clearing during an update must also keep the cleared dirty/pending state.
@@ -574,6 +612,7 @@ export default class VaultMindPlugin extends Plugin {
       // Failed downloads and explicit cancellation do not cause a retry loop.
       if (!aborted && (succeeded || generation !== this.generation)) this.configureAutoUpdate();
     }
+    if (showSearch && this.active) new SearchModal(this).open();
   }
   onunload(): void {
     this.unloaded = true;

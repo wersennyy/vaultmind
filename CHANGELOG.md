@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased (documentation)
+## 0.6.0 (in preparation)
+
+- Show a command palette tip when enabling a fresh installation in an open vault.
+- Guide the first search through a scope preview and explicit indexing confirmation.
+- Open search after the first successful nonempty index started from search.
+- Explain local processing, stored excerpts and initial downloads in English and Russian.
+
+При включении VaultMind в открытом хранилище без сохранённых данных появляется
+подсказка с командой поиска. После проверки объёма и подтверждения индексации
+из окна первого поиска можно сразу ввести запрос.
+
+### Upgrade guide
 
 - Document in-place updates and migration from the 0.2.0 plugin ID with saved data.
 - Cover backups, existing destination folders, verification and rollback in English/Russian.

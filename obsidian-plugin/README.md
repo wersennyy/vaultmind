@@ -14,8 +14,8 @@ including the data-preserving move from the old 0.2.0 plugin ID.
 ## Use
 
 1. Enable VaultMind Local Search in **Settings → Community plugins**.
-2. Run **VaultMind Local Search: Update index** from the command palette once.
-3. Run **VaultMind Local Search: Search notes** and enter a natural-language query.
+2. Press Cmd+P on Mac or Ctrl+P on Windows/Linux, type `VaultMind` and choose **Search notes**.
+3. Choose **Review folders and size**, then **Start indexing**. Enter a query when search opens.
 4. Run the indexing command again after changing notes.
 
 The first indexing run downloads a quantized multilingual model. Its largest
@@ -58,8 +58,8 @@ VaultMind Local Search добавляет в Obsidian поиск заметок 
 включая переход со старого ID версии 0.2.0 с сохранением данных.
 
 1. Включи VaultMind Local Search в **Настройки → Сторонние плагины**.
-2. Один раз запусти **VaultMind Local Search: Обновить индекс** через палитру команд.
-3. Запусти **VaultMind Local Search: Поиск по заметкам** и введи запрос обычными словами.
+2. Нажми ⌘P на Mac или Ctrl+P на Windows/Linux, введи `VaultMind` и выбери **Поиск по заметкам**.
+3. Нажми **Проверить папки и объём**, затем **Начать индексацию**. Когда откроется поиск, введи запрос.
 4. Повторно запусти индексацию после изменений в заметках.
 
 При первой индексации автоматически скачивается квантованная мультиязычная
