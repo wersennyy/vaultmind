@@ -113,9 +113,11 @@ memory while the plugin is enabled; it is not continuously running.
 - **Clear index:** removes saved excerpts and vectors, keeping preferences,
   notes, and model caches. Backups and synced copies must be managed separately.
 
-Search combines vector similarity with a small exact-keyword boost in titles,
-headings, and passages. It shows the best passage per note, up to five notes.
-Ranking values are not confidence percentages. Use Up/Down to select results
+A single word matches a whole word in the indexed title, heading or passage,
+ignoring case. For example, `асус` matches `АСУС` and skips `Пегасус`. Use the
+original spelling for brands (`ASUS` for Latin text). For phrases and questions,
+VaultMind also ranks by meaning. Results show up to five distinct notes.
+Use Up/Down to select results
 and Enter to open the corresponding heading in the current note.
 
 Manual indexing displays reading, model preparation and passage-processing
@@ -324,9 +326,10 @@ Face. Самый большой файл весит около 118 МБ; фай�
 - **Очистить индекс:** удаляет сохранённые фрагменты и векторы. Настройки, заметки
   и кэш модели сохраняются. Резервные и синхронизированные копии не удаляются.
 
-Поиск сочетает близость векторов с небольшим усилением точных совпадений слов
-в названии, заголовках и тексте. Показывается лучший фрагмент каждой заметки,
-до пяти заметок. Значения ранжирования не являются процентами уверенности.
+Одно слово ищется целиком в названии заметки, заголовке и тексте фрагмента
+без учёта регистра. Запрос `асус` найдёт «АСУС» и пропустит «Пегасус». Для
+латинского написания введи `ASUS`. Для фраз и вопросов VaultMind учитывает
+также близость по смыслу. Выдача содержит до пяти разных заметок.
 Стрелки выбирают результат, Enter открывает соответствующий заголовок.
 
 Ручная индексация показывает этап чтения, подготовки модели и обработки

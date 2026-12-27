@@ -1,6 +1,13 @@
 # Changelog
 
 ## 0.6.0 (in preparation)
+- Match a single word exactly across indexed titles, headings and passages, ignoring case.
+- Show an empty result for absent words and discard stale cards when the query changes.
+- Skip model inference for single words and keep semantic search for phrases and questions.
+
+Запрос из одного слова ищет его целиком без учёта регистра. Если слова нет
+в выбранной области индекса, VaultMind показывает пустую выдачу.
+
 
 - Show a command palette tip when enabling a fresh installation in an open vault.
 - Guide the first search through a scope preview and explicit indexing confirmation.

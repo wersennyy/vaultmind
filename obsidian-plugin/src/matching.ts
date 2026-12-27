@@ -2,7 +2,11 @@ export const MAX_QUERY_LENGTH = 1000;
 
 /** Fixed Unicode word boundaries; user input is never compiled as a regex. */
 export function queryTerms(query: string): Set<string> {
-  return new Set(query.slice(0, MAX_QUERY_LENGTH).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+  return indexedTerms(query.slice(0, MAX_QUERY_LENGTH));
+}
+
+export function indexedTerms(text: string): Set<string> {
+  return new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
 }
 
 export interface TextPart { text: string; matched: boolean }

@@ -258,7 +258,7 @@ test("real search modal supports keyboard focus and opens the heading in the cur
   form.handlers.get("submit")({ preventDefault() {} });
   await new Promise((resolve) => setImmediate(resolve));
   const buttons = modal.contentEl.querySelectorAll();
-  assert.equal(buttons.length, 2);
+  assert.equal(buttons.length, 1);
   assert.equal(buttons[0].children[0].all().map((element: Element) => element.text).join(""), "A");
   modal.contentEl.handlers.get("keydown")({ key: "ArrowDown", preventDefault() {} });
   assert.equal(modal.contentEl.doc.activeElement, buttons[0]);
@@ -280,7 +280,7 @@ test("closing the search modal while inference runs does not repopulate its cont
   const form = modal.contentEl.all().find((element: Element) => element.tag === "form");
   let release!: () => void;
   state.modelHook = () => new Promise<void>((resolve) => { release = resolve; });
-  input.value = "Original";
+  input.value = "Original note";
   form.handlers.get("submit")({ preventDefault() {} });
   await new Promise((resolve) => setImmediate(resolve));
   modal.close(); release();
@@ -524,7 +524,7 @@ test("search cards show ranking signals and highlight literal text without creat
   state.commands.get("search-notes").callback();
   const modal = state.modals.at(-1);
   const input = modal.contentEl.all().find((element: Element) => element.tag === "input");
-  input.value = "img";
+  input.value = "img example";
   modal.contentEl.all().find((element: Element) => element.tag === "form").handlers.get("submit")({ preventDefault() {} });
   await new Promise((resolve) => setImmediate(resolve));
   const cards = modal.contentEl.querySelectorAll();
@@ -543,7 +543,7 @@ test("privacy changes during search do not render stale excerpts", async () => {
   state.commands.get("search-notes").callback();
   const modal = state.modals.at(-1);
   state.modelHook = () => plugin.setExcludedFolders(["A.md"]);
-  modal.contentEl.all().find((element: Element) => element.tag === "input").value = "Original";
+  modal.contentEl.all().find((element: Element) => element.tag === "input").value = "Original note";
   modal.contentEl.all().find((element: Element) => element.tag === "form").handlers.get("submit")({ preventDefault() {} });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(modal.contentEl.querySelectorAll().length, 0);
@@ -612,10 +612,50 @@ async function submitScope(f:any,query='original'){
   await new Promise(resolve=>setImmediate(resolve));
 }
 
+test("a late semantic answer cannot overwrite a newer exact-word search", async () => {
+  const f = await scopedFixture();
+  let release!: () => void;
+  f.state.modelHook = () => new Promise<void>((resolve) => { release = resolve; });
+  await submitScope(f, "where are the notes");
+  const input = f.modal.contentEl.all().find((element: Element) => element.tag === "input");
+  input.value = "асус";
+  input.handlers.get("input")!({});
+  await submitScope(f, "асус");
+  assert.match(textOf(f.modal.contentEl), /No whole-word matches/);
+  release();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(f.modal.contentEl.querySelectorAll().length, 0);
+  assert.match(textOf(f.modal.contentEl), /No whole-word matches/);
+});
+
+test("an absent Russian word clears previous cards even with identical model vectors", async () => {
+  const f = await scopedFixture();
+  const calls = f.state.texts.length;
+  await submitScope(f, "Allowed");
+  const cards = f.modal.contentEl.querySelectorAll();
+  assert.equal(cards.length, 1);
+  assert.match(textOf(cards[0]), /Exact word/);
+  const input = f.modal.contentEl.all().find((element: Element) => element.tag === "input");
+  input.value = "асус";
+  input.handlers.get("input")!({});
+  assert.equal(f.modal.contentEl.querySelectorAll().length, 0);
+  await submitScope(f, "асус");
+  assert.equal(f.modal.contentEl.querySelectorAll().length, 0);
+  assert.match(textOf(f.modal.contentEl), /No whole-word matches/);
+  assert.equal(f.state.texts.length, calls);
+  await submitScope(f, "!!!");
+  assert.equal(f.modal.contentEl.querySelectorAll().length, 0);
+  assert.equal(f.state.texts.length, calls);
+  await submitScope(f, "как готовиться к экзамену");
+  assert.ok(f.state.texts.length > calls);
+});
+
 test('folder and tag selection is applied before ranking while the index and settings stay unchanged',async()=>{
   const f=await scopedFixture();const saved=JSON.stringify(f.plugin.index);const reads=f.state.reads.length;
   pickScope(f,0,'Work');pickScope(f,1,'#Project');assert.equal(f.state.reads.length,reads);
-  await submitScope(f,'Other');const cards=f.modal.contentEl.querySelectorAll();
+  await submitScope(f,'Other');
+  assert.equal(f.modal.contentEl.querySelectorAll().length,0);
+  await submitScope(f,'Allowed');const cards=f.modal.contentEl.querySelectorAll();
   assert.equal(cards.length,1);assert.match(textOf(cards[0]),/Work\/A.md/);
   assert.equal(JSON.stringify(f.plugin.index),saved);
   await f.plugin.persist();assert.ok(!JSON.stringify(f.state.saves.at(-1).settings).includes('Project'));
@@ -642,13 +682,13 @@ test('excluded metadata and folder suggestions cannot leak through the picker',a
 test('metadata changed during inference immediately invalidates results and listeners are removed on close',async()=>{
   const f=await scopedFixture();pickScope(f,1,'#Project');
   f.state.modelHook=()=>{f.state.metadata.set('Work/A.md',{tags:[]});for(const cb of f.state.cacheHandlers.get('changed'))cb();};
-  await submitScope(f);assert.equal(f.modal.contentEl.querySelectorAll().length,0);
+  await submitScope(f,'original question');assert.equal(f.modal.contentEl.querySelectorAll().length,0);
   f.modal.close();for(const handlers of f.state.cacheHandlers.values())assert.equal(handlers.size,0);
 });
 test('the final metadata signature also rejects changes when a host event was missed',async()=>{
   const f=await scopedFixture();pickScope(f,1,'#Project');
   f.state.modelHook=()=>f.state.metadata.set('Work/A.md',{tags:[]});
-  await submitScope(f);assert.equal(f.modal.contentEl.querySelectorAll().length,0);
+  await submitScope(f,'original question');assert.equal(f.modal.contentEl.querySelectorAll().length,0);
 });
 test('unknown metadata remains searchable without a tag filter and is clearly disclosed',async()=>{
   const f=await scopedFixture();f.state.metadata.set('Work/A.md',null);

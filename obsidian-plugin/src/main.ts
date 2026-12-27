@@ -11,7 +11,7 @@ import { resolveLanguage, translate } from "./i18n";
 import type { Message } from "./i18n";
 import { createIndexPlan, formatSourceSize, isIndexablePath } from "./index-plan";
 import type { IndexPlan } from "./index-plan";
-import { highlightParts, MAX_QUERY_LENGTH } from "./matching";
+import { highlightParts, MAX_QUERY_LENGTH, queryTerms } from "./matching";
 import { defaultScope, scopedPaths, searchCatalog, tagOptions } from "./search-scope";
 import type { FolderScope, SearchCatalog } from "./search-scope";
 
@@ -157,6 +157,14 @@ class SearchModal extends Modal {
       const refs = [cache.on("changed", invalidate), cache.on("deleted", invalidate), cache.on("resolved", invalidate)];
       this.stops.push(() => { for (const ref of refs) cache.offref(ref); });
     }
+    input.addEventListener("input", () => {
+      if (this.closed || !this.plugin.active) return;
+      this.revision++;
+      resultsEl.empty();
+      resultsEl.setAttribute("aria-busy", "false");
+      submit.disabled = false;
+      submit.setText(t("find"));
+    });
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       if (this.closed || !this.plugin.active) return;
@@ -180,7 +188,11 @@ class SearchModal extends Modal {
         resultsEl.empty();
         const available = distinctNotes(results.filter((result) => allowed.has(result.path) && this.plugin.isEligible(result.path)
           && this.app.vault.getFileByPath(result.path) !== null));
-        if (!available.length) { resultsEl.createEl("p", { text: t("noResults"), cls: "vaultmind-search-message" }); return; }
+        if (!available.length) {
+          const message = queryTerms(query).size === 1 ? "wordMissing" : "noResults";
+          resultsEl.createEl("p", { text: t(message), cls: "vaultmind-search-message" });
+          return;
+        }
         const area = [scope.folder.kind === "folder" ? scope.folder.path : scope.folder.kind === "root" ? t("rootFolder") : "", scope.tag ?? ""].filter(Boolean);
         resultsEl.createDiv({ cls: "vaultmind-results-summary", text: `${t("notes")}: ${available.length}${area.length ? ` · ${area.join(" · ")}` : ""}` });
         for (const result of available) {
@@ -189,7 +201,7 @@ class SearchModal extends Modal {
           });
           renderHighlighted(button.createSpan({ cls: "vaultmind-result-title" }), result.title.slice(0, 512), query);
           const meta = button.createSpan({ cls: "vaultmind-result-meta" });
-          meta.createSpan({ cls: "vaultmind-match-kind", text: t(result.matchedTerms?.length ? "keywordMatch" : "semanticMatch") });
+          meta.createSpan({ cls: "vaultmind-match-kind", text: t(result.exactWord ? "exactWord" : result.matchedTerms?.length ? "keywordMatch" : "semanticMatch") });
           meta.createSpan({ cls: "vaultmind-result-path", text: result.path });
           if (result.section && result.section !== "Основное") {
             renderHighlighted(button.createSpan({ cls: "vaultmind-result-section" }), result.section.slice(0, 512), query);

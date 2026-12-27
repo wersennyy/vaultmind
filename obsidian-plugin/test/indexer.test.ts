@@ -31,6 +31,20 @@ async function loadIndexer(invalidOutput = false) {
   return { api: module.exports, state };
 }
 
+test("whole-word search on a saved index skips model loading even when inference would fail", async () => {
+  const { api, state } = await loadIndexer(true);
+  const index = { chunks: [
+    { title: "Техника", path: "Техника.md", section: "Сервис", text: "Ноутбук АСУС.", embedding: [1, 0] },
+    { title: "Дела", path: "Дела.md", section: "Дом", text: "Список покупок", embedding: [1, 0] },
+  ] };
+  const results = await api.searchIndex(index, "асус");
+  assert.equal(results.length, 1);
+  assert.equal(results[0].path, "Техника.md");
+  assert.equal((await api.searchIndex(index, "пегасус")).length, 0);
+  assert.equal(state.loads.length, 0);
+  assert.equal(state.texts.length, 0);
+});
+
 test("indexes only eligible vault notes and uses a local WASM model", async () => {
   const { api, state } = await loadIndexer();
   const read: string[] = [];
