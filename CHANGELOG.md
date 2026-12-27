@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (documentation)
+
+- Document in-place updates and migration from the 0.2.0 plugin ID with saved data.
+- Cover backups, existing destination folders, verification and rollback in English/Russian.
+- Correct old command names and remove advice to rebuild every valid index after upgrading.
+
 ## 0.5.0 (plugin)
 
 - Add transient folder/tag filters with searchable Obsidian pickers and Reset.

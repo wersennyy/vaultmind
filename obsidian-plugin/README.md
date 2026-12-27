@@ -8,12 +8,14 @@ Russian or English, then open a matching note from the results.
 Install VaultMind Local Search from **Settings → Community plugins → Browse**:
 search for the plugin name, select **Install**, then enable it. Manual
 installation steps are in the [full guide](../docs/GUIDE.md#obsidian-plugin).
+For an existing installation, use the [update and rollback guide](../docs/UPGRADING.md#english),
+including the data-preserving move from the old 0.2.0 plugin ID.
 
 ## Use
 
 1. Enable VaultMind Local Search in **Settings → Community plugins**.
-2. Run **VaultMind: Индексировать заметки** from the command palette once.
-3. Run **VaultMind: Поиск по заметкам** and enter a natural-language query.
+2. Run **VaultMind Local Search: Update index** from the command palette once.
+3. Run **VaultMind Local Search: Search notes** and enter a natural-language query.
 4. Run the indexing command again after changing notes.
 
 The first indexing run downloads a quantized multilingual model. Its largest
@@ -25,12 +27,6 @@ Note text and search queries are embedded on the device and are not sent to an
 inference server. The local index, including passage text and embeddings, is
 saved to `.obsidian/plugins/vaultmind-local-search/data.json` in the vault.
 Treat it as note data if your backup or sync setup includes `.obsidian`.
-
-If you manually installed plugin 0.2.0, disable it before installing 0.2.1.
-Keep its old `.obsidian/plugins/vaultmind/` folder until the new plugin works.
-Your notes remain untouched, but the old local index is not migrated; run
-indexing once in the new plugin, then remove the old folder if you no longer
-need it.
 
 ## Build and verify
 
@@ -58,10 +54,12 @@ VaultMind Local Search добавляет в Obsidian поиск заметок 
 Установи VaultMind Local Search через **Настройки → Сторонние плагины →
 Обзор**: найди плагин, нажми **Установить**, затем включи его. Инструкция для
 ручной установки есть в [полном руководстве](../docs/GUIDE.md#плагин-obsidian).
+Если плагин уже установлен, используй [инструкцию обновления и отката](../docs/UPGRADING.md#русский),
+включая переход со старого ID версии 0.2.0 с сохранением данных.
 
 1. Включи VaultMind Local Search в **Настройки → Сторонние плагины**.
-2. Один раз запусти **VaultMind: Индексировать заметки** через палитру команд.
-3. Запусти **VaultMind: Поиск по заметкам** и введи запрос обычными словами.
+2. Один раз запусти **VaultMind Local Search: Обновить индекс** через палитру команд.
+3. Запусти **VaultMind Local Search: Поиск по заметкам** и введи запрос обычными словами.
 4. Повторно запусти индексацию после изменений в заметках.
 
 При первой индексации автоматически скачивается квантованная мультиязычная

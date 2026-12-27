@@ -28,6 +28,7 @@ on the device. The saved index contains excerpts and may be copied by vault
 sync or backups. Mobile behavior has not been verified.
 
 [Full guide](https://github.com/wersennyy/vaultmind/blob/main/docs/GUIDE.md#english)
+· [Updating an existing installation](https://github.com/wersennyy/vaultmind/blob/main/docs/UPGRADING.md#english)
 · [Feedback](https://github.com/wersennyy/vaultmind/issues)
 
 ## Русский
@@ -50,6 +51,7 @@ sync or backups. Mobile behavior has not been verified.
 копированием хранилища. Работа на мобильных устройствах пока не проверялась.
 
 [Полное руководство](https://github.com/wersennyy/vaultmind/blob/main/docs/GUIDE.md#русский)
+· [Обновление установленного плагина](https://github.com/wersennyy/vaultmind/blob/main/docs/UPGRADING.md#русский)
 · [Обратная связь](https://github.com/wersennyy/vaultmind/issues)
 
 ![End of page / Конец страницы](https://raw.githubusercontent.com/wersennyy/vaultmind/main/docs/assets/vaultmind-footer.svg)

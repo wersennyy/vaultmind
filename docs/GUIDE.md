@@ -13,6 +13,7 @@ Full documentation for the Obsidian plugin and the optional Python CLI.
 | --- | --- |
 | [How it works](#how-it-works) | [Как он работает](#как-он-работает) |
 | [Plugin installation and migration](#obsidian-plugin) | [Установка и обновление плагина](#плагин-obsidian) |
+| [Updating and restoring a previous version](UPGRADING.md#english) | [Обновление и возврат к предыдущей версии](UPGRADING.md#русский) |
 | [Python CLI](#python-cli) | [Python CLI на русском](#python-cli-1) |
 | [Privacy and security](#privacy-and-security) | [Приватность и безопасность](#приватность-и-безопасность) |
 | [Project status](#project-status) | [Статус](#статус) |
@@ -81,11 +82,10 @@ release files manually:
 | Windows | `.obsidian/plugins/vaultmind-local-search/` | File Explorer: **View → Show → Hidden items** |
 | Linux | `.obsidian/plugins/vaultmind-local-search/` | Most file managers: `Ctrl+H` |
 
-If you installed plugin 0.2.0 manually, disable it before installing 0.2.1.
-Keep its old `.obsidian/plugins/vaultmind/` folder until the new plugin works.
-The plugin ID changed to avoid a Community directory conflict. Your notes are
-untouched, but the old local index is not migrated; run indexing once in the new
-plugin, then remove the old folder if you no longer need it.
+**Already installed?** Follow the [update and rollback guide](UPGRADING.md#english).
+Version 0.2.0 uses the old `vaultmind` ID and needs a folder migration; 0.2.1 and
+later update in `vaultmind-local-search/`. Keep `data.json` to retain the saved
+index and any preferences. Toggling the plugin alone does not download an update.
 
 On the first indexing run, VaultMind automatically downloads the quantized
 model from Hugging Face. The largest model file is about 118 MB; tokenizer and
@@ -120,9 +120,11 @@ stages. Cancel or close its dialog to stop before the next batch; an active
 download/inference request may finish first. Cancelled or failed builds keep
 the previous index. No automatic retry loop is started after a failure.
 
-Versions 0.3.0 and later read older valid plugin indexes and migrates them to a container
-with separate preferences and index data on the next save. No note is modified.
-Run **Update index** once after upgrading. The storage file is still `data.json`.
+Versions 0.3.0 and later read older valid compatible plugin indexes and migrate
+them to a container with separate preferences and index data on the next save.
+No note is modified. Rebuilding solely because of the upgrade is not required;
+run **Update index** if the index is missing or needs to reflect changed notes.
+The storage file is still `data.json`.
 
 ### Python CLI
 
@@ -286,12 +288,11 @@ macOS, Windows и Linux — отдельный установщик и терм�
 | Windows | `.obsidian/plugins/vaultmind-local-search/` | Проводник: **Вид → Показать → Скрытые элементы** |
 | Linux | `.obsidian/plugins/vaultmind-local-search/` | В большинстве файловых менеджеров: `Ctrl+H` |
 
-Если вручную установлена версия 0.2.0, отключи её перед установкой 0.2.1.
-Оставь старую папку `.obsidian/plugins/vaultmind/`, пока новый плагин не
-заработает. ID изменился, чтобы устранить конфликт в каталоге Obsidian. Заметки
-не пострадают, но старый локальный индекс автоматически не переносится —
-запусти индексацию в новой версии, а затем удали старую папку, если она больше
-не нужна.
+**Плагин уже установлен?** Открой [инструкцию обновления и отката](UPGRADING.md#русский).
+Версия 0.2.0 использует старый ID `vaultmind` и требует переноса папки; версии
+0.2.1 и новее обновляются в `vaultmind-local-search/`. Сохрани `data.json`, чтобы
+перенести индекс и имеющиеся настройки. Простое выключение и включение плагина
+не скачивает обновление.
 
 При первой индексации автоматически скачивается квантованная модель с Hugging
 Face. Самый большой файл весит около 118 МБ; файлы токенизатора и настроек
@@ -326,9 +327,11 @@ Face. Самый большой файл весит около 118 МБ; фай�
 пакетом; текущая загрузка или обработка может завершиться позже. При отмене
 или ошибке предыдущий индекс сохраняется. Циклических повторов после ошибки нет.
 
-Версии 0.3.0 и новее читают старый корректный индекс и при следующем сохранении переносит
-его в контейнер с отдельными настройками. Заметки не изменяются. После обновления
-один раз запусти **Обновить индекс**. Данные по-прежнему находятся в `data.json`.
+Версии 0.3.0 и новее читают старый корректный совместимый индекс и при следующем
+сохранении переносят его в контейнер с отдельными настройками. Заметки не изменяются.
+Перестраивать индекс только из-за обновления не требуется; запусти **Обновить
+индекс**, если индекса нет или нужно учесть изменения заметок.
+Данные по-прежнему находятся в `data.json`.
 
 ### Python CLI
 
