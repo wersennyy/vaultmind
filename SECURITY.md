@@ -14,6 +14,9 @@ There is no promised response deadline or commercial support agreement.
 
 ## Data handling
 
+If reading plugin storage fails, check access to the vault configuration directory and reload the plugin. A privacy reset notice requires reviewing excluded folders and selecting Apply before rebuilding. See [0.6.0 verification](docs/REVIEW-0.6.0.md).
+
+
 VaultMind performs embedding inference locally. The plugin downloads public
 model files from Hugging Face and may download ONNX runtime files from jsDelivr.
 These providers receive download metadata such as your IP address. Note text and

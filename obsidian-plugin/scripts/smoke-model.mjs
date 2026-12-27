@@ -13,6 +13,21 @@ const runtime = dirname(require.resolve("onnxruntime-web/wasm", {
   paths: [dirname(require.resolve("@huggingface/transformers"))],
 }));
 const temporary = await mkdtemp(join(tmpdir(), "vaultmind-model-smoke-"));
+// Observe the browser pipeline's fetch calls, including any query retry.
+const originalFetch = globalThis.fetch;
+const requests = [];
+globalThis.fetch = async (input, init) => {
+  const request = new Request(input, init);
+  const url = new URL(request.url);
+  // Never include request URLs, headers or note data in test failures.
+  assert.equal(url.origin === "https://huggingface.co", true, "Unexpected model request origin");
+  assert.ok(url.pathname.startsWith("/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/"), "Unexpected model path");
+  assert.ok(!url.search && !url.hash && !request.body && ["GET", "HEAD"].includes(request.method));
+  assert.ok(!request.headers.has("authorization") && !request.headers.has("cookie"));
+  assert.ok(!decodeURIComponent(request.url + JSON.stringify([...request.headers])).includes("VM_PRIVATE_CANARY"));
+  requests.push(request.method);
+  return originalFetch(input, init);
+};
 try {
   const bundle = join(temporary, "model.mjs");
   await build({
@@ -57,6 +72,18 @@ try {
     cachedRead: async (file) => notes.get(file.path),
   } };
   console.log("Loading the public model. Synthetic notes only; no vault data is read.");
+  const probe = { vault: { ...app.vault,
+    getMarkdownFiles: () => [{ path: "VM_PRIVATE_CANARY_NAME.md" }, { path: "Private/Excluded.md" }],
+    cachedRead: async (file) => {
+      assert.equal(file.path, "VM_PRIVATE_CANARY_NAME.md");
+      return "VM_PRIVATE_CANARY_BODY local example";
+    },
+  } };
+  const synthetic = await buildIndex(probe, undefined, { excludedFolders: ["Private"] });
+  assert.equal(synthetic.chunks.length, 1);
+  const afterDownload = requests.length;
+  assert.ok(afterDownload > 0, "Expected to observe the initial public model fetch");
+  await searchIndex(synthetic, "VM_PRIVATE_CANARY_QUERY laptop");
   const index = await buildIndex(app);
   // Expected titles are compared with result.title, including Cyrillic paths.
   // null means that none of the synthetic notes cover the request.
@@ -190,8 +217,11 @@ try {
     const [top] = await searchIndex(index, query, 5);
     if ((top?.title ?? null) !== expected) variationsMissed.push({ query, expected, actual: top?.title ?? null });
   }
+  assert.equal(requests.length, afterDownload, "Unexpected fetch after model setup");
+  console.log({ modelRequests: afterDownload, additionalRequests: requests.length - afterDownload });
   console.log({ variations: variations.length, variationsMissed });
   assert.deepEqual(variationsMissed, [], "Additional phrasing and ambiguity checks failed");
 } finally {
+  globalThis.fetch = originalFetch;
   await rm(temporary, { recursive: true, force: true });
 }

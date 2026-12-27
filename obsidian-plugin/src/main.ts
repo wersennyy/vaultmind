@@ -461,9 +461,19 @@ export default class VaultMindPlugin extends Plugin {
   async onload(): Promise<void> {
     let saved: unknown;
     try { saved = await this.loadData(); }
-    catch { new Notice(this.t("saveFailed")); }
+    catch {
+      // Only a successful read can distinguish a new install from inaccessible exclusions.
+      // Abort before registering commands, timers or any writer to the original file.
+      throw new Error(this.t("loadFailed"));
+    }
     const envelope = saved && typeof saved === "object" ? saved as Record<string, unknown> : {};
-    this.settings = readSettings(envelope.settings);
+    const legacy = !("index" in envelope) && !("settings" in envelope) && isStoredIndex(saved);
+    const fresh = saved === null || saved === undefined;
+    const preferences = envelope.settings;
+    const missingPrivacy = !fresh && !legacy && (!preferences || typeof preferences !== "object"
+      || Array.isArray(preferences) || (("index" in envelope || "autoUpdate" in preferences)
+        && !("excludedFolders" in preferences)));
+    this.settings = readSettings(missingPrivacy ? { privacyResetRequired: true } : preferences);
     if (this.settings.privacyResetRequired) new Notice(this.t("privacyResetRequired"), 10000);
     const candidate = "index" in envelope ? envelope.index : saved;
     if (!this.settings.privacyResetRequired && isStoredIndex(candidate)

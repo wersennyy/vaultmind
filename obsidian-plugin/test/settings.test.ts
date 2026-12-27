@@ -35,3 +35,12 @@ test("malformed privacy preferences never enable automatic indexing", () => {
   assert.equal(readSettings({ excludedFolders: ["Private"] }).privacyResetRequired, false);
   assert.equal(readSettings({ excludedFolders: [], privacyResetRequired: true }).privacyResetRequired, true);
 });
+
+test("a root slash or broken saved list cannot silently remove privacy exclusions", () => {
+  for (const value of ["/", "///", "Private\n/"]) assert.throws(() => parseExcludedFolders(value));
+  for (const excludedFolders of [[""], [" "], ["/"], ["A\nB"], ["Private", "///"]]) {
+    assert.equal(readSettings({ excludedFolders }).privacyResetRequired, true);
+  }
+  assert.equal(readSettings({ privacyResetRequired: "true" }).privacyResetRequired, true);
+  assert.deepEqual(parseExcludedFolders(" \n "), []);
+});

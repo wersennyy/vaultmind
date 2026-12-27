@@ -111,7 +111,7 @@ async function fixture(saved: unknown = null, version = "1.16.0", layoutReady = 
           }
         }
         export class Plugin {
-          async loadData() { return state.saved; }
+          async loadData() { if (state.saved === "simulate-read-error") throw new Error("synthetic private path"); return state.saved; }
           async saveData(data) {
             if (state.failSave) throw new Error('disk full');
             state.saves.push(JSON.parse(JSON.stringify(data)));
@@ -168,6 +168,28 @@ async function fixture(saved: unknown = null, version = "1.16.0", layoutReady = 
   };
   return { plugin, state, notes, files, edit };
 }
+
+test("unreadable saved data stops startup without exposing host error details", async () => {
+  await assert.rejects(() => fixture("simulate-read-error"), (error: Error) => {
+    assert.match(error.message, /could not read saved settings/i);
+    assert.doesNotMatch(error.message, /synthetic private path/);
+    return true;
+  });
+});
+
+test("a missing privacy configuration cannot restore excerpts or start unattended work", async () => {
+  const first = await fixture();
+  await first.plugin.updateIndex(false);
+  for (const settings of [null, undefined, {}, [], { autoUpdate: true }, { excludedFolders: ["/"] }]) {
+    const restored = await fixture({ settings, index: first.plugin.index });
+    assert.equal(restored.plugin.index, null);
+    assert.equal(restored.plugin.settings.privacyResetRequired, true);
+    await restored.plugin.updateIndex(true);
+    assert.equal(restored.state.reads.length, 0);
+    assert.equal(restored.state.texts.length, 0);
+    assert.equal(restored.state.saves.length, 0);
+  }
+});
 
 test("plugin preserves old indexes, saves new preferences, and does no automatic model work by default", async () => {
   const first = await fixture();

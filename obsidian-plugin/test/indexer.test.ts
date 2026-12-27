@@ -216,3 +216,14 @@ test("invalid search lengths are rejected before the model is loaded", async () 
   }
   assert.equal(state.loads.length, 0);
 });
+
+test("a rename into a private folder while a read is pending stops before inference", async () => {
+  const { api, state } = await loadIndexer();
+  const file = { path: "Public.md" };
+  const app = { vault: { configDir: ".obsidian", getMarkdownFiles: () => [file],
+    cachedRead: async () => { file.path = "Private/Moved.md"; return "Synthetic excluded excerpt"; },
+  } };
+  await assert.rejects(() => api.buildIndex(app, undefined, { excludedFolders: ["Private"] }), /moved during indexing/);
+  assert.equal(state.texts.length, 0);
+  assert.equal(state.loads.length, 0);
+});

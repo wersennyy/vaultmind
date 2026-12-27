@@ -130,13 +130,17 @@ export async function buildIndex(
   }
   for (const file of files) {
     checkCancelled(options.signal);
-    if (previous && options.changedPaths && !options.changedPaths.has(file.path)) {
+    // Obsidian mutates file.path on rename, including during an awaited read.
+    const path = file.path;
+    if (!isIndexablePath(path, app.vault.configDir, options.excludedFolders ?? [])) continue;
+    if (previous && options.changedPaths && !options.changedPaths.has(path)) {
       chunks.push(...(byPath.get(file.path) ?? []));
       continue;
     }
     const content = await app.vault.cachedRead(file);
     checkCancelled(options.signal);
-    for (const chunk of chunkMarkdown(file.path, content)) {
+    if (file.path !== path) throw new Error("File moved during indexing.");
+    for (const chunk of chunkMarkdown(path, content)) {
       const old = reusable.get(chunk.id);
       // Reuse only an exact passage match from the same model revision.
       if (old?.text === chunk.text) chunk.embedding = old.embedding;

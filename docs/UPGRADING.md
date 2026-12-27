@@ -4,7 +4,7 @@
 
 ## English
 
-These steps cover updating an older plugin to **0.5.0**. Obsidian **1.8.0 or
+These steps cover updating an older plugin to **0.6.0**. Obsidian **1.8.0 or
 newer** is required. Toggling a plugin reloads its installed files; it does not
 download an update.
 
@@ -43,7 +43,7 @@ See the [official Obsidian update instructions](https://help.obsidian.md/communi
 
 **Manual alternative:** with Obsidian still fully closed, download `main.js`,
 `manifest.json` and `styles.css` from the
-[0.5.0 release's Assets](https://github.com/wersennyy/vaultmind/releases/tag/0.5.0).
+[0.6.0 release's Assets](https://github.com/wersennyy/vaultmind/releases/tag/0.6.0).
 Replace only those three files inside `.obsidian/plugins/vaultmind-local-search/`.
 Keep `data.json` and the folder itself. Open Obsidian, enable the plugin if needed,
 and check the result.
@@ -56,14 +56,14 @@ update step.
 
 The ID changed from `vaultmind` to `vaultmind-local-search` in 0.2.1. Updating the
 old entry in Obsidian does not transfer its data to the new ID. For an update to
-0.5.0 that keeps the old saved index:
+0.6.0 that keeps the old saved index:
 
 1. Complete [the backup steps](#before-changing-files), leaving Obsidian closed.
 2. Inside `.obsidian/plugins/`, rename `vaultmind` to `vaultmind-local-search`.
    This moves the existing `data.json` with the folder; do not edit its contents.
    If the destination already exists, use the next section instead.
 3. Download `main.js`, `manifest.json` and `styles.css` from the
-   [0.5.0 release's Assets](https://github.com/wersennyy/vaultmind/releases/tag/0.5.0).
+   [0.6.0 release's Assets](https://github.com/wersennyy/vaultmind/releases/tag/0.6.0).
    Replace those three files in the renamed folder, keeping `data.json`.
    The files must sit directly in `vaultmind-local-search/`, without an extra
    nested folder. Do not change the ID inside `manifest.json`.
@@ -93,7 +93,7 @@ they can contain different indexes and preferences.
 
 ### Check the result
 
-1. In Community plugins, confirm **VaultMind Local Search — 0.5.0** is enabled.
+1. In Community plugins, confirm **VaultMind Local Search — 0.6.0** is enabled.
 2. Open the command palette with **Cmd+P** on macOS or **Ctrl+P** on Windows/Linux
    and type `VaultMind`. Open **Search notes** (Russian: **Поиск по заметкам**).
 3. In the plugin settings, check the index status and any saved preferences.
@@ -109,7 +109,7 @@ not require manually converting `data.json`.
 
 | Symptom | What to check |
 | --- | --- |
-| Still shows 0.2.0 | Check the active vault and folder. All three 0.5.0 release files must be in `vaultmind-local-search/`. Fully quit and reopen Obsidian. |
+| Still shows 0.2.0 | Check the active vault and folder. All three 0.6.0 release files must be in `vaultmind-local-search/`. Fully quit and reopen Obsidian. |
 | No VaultMind commands | Enable **VaultMind Local Search**, then reopen the palette and type `VaultMind`. The displayed command language follows the plugin's language setting. |
 | Index is missing | Confirm the original `data.json` is in the new folder; keep the backup. If it is invalid or incompatible, check exclusions and build a new index. |
 
@@ -124,7 +124,7 @@ Reopen Obsidian and enable the restored plugin. For 0.2.0 this is **VaultMind** 
 
 ## Русский
 
-Инструкция для перехода со старого плагина на **0.5.0**. Нужен Obsidian **1.8.0
+Инструкция для перехода со старого плагина на **0.6.0**. Нужен Obsidian **1.8.0
 или новее**. Выключение и включение плагина перезагружает установленные файлы,
 но не скачивает обновление.
 
@@ -166,7 +166,7 @@ Reopen Obsidian and enable the restored plugin. For 0.2.0 this is **VaultMind** 
 
 **Вручную:** пока Obsidian полностью закрыт, скачай `main.js`, `manifest.json` и
 `styles.css` из раздела **Assets**
-[релиза 0.5.0](https://github.com/wersennyy/vaultmind/releases/tag/0.5.0).
+[релиза 0.6.0](https://github.com/wersennyy/vaultmind/releases/tag/0.6.0).
 Замени только эти три файла в `.obsidian/plugins/vaultmind-local-search/`.
 Сохрани `data.json` и саму папку. Открой Obsidian, при необходимости включи
 плагин и проверь результат.
@@ -179,7 +179,7 @@ Reopen Obsidian and enable the restored plugin. For 0.2.0 this is **VaultMind** 
 
 В версии 0.2.1 идентификатор изменился с `vaultmind` на `vaultmind-local-search`.
 Обновление старой записи в Obsidian не переносит её данные под новый ID.
-Чтобы перейти на 0.5.0 и сохранить старый индекс:
+Чтобы перейти на 0.6.0 и сохранить старый индекс:
 
 1. Выполни [подготовку и резервное копирование](#перед-изменением-файлов).
    Оставь Obsidian закрытым.
@@ -187,7 +187,7 @@ Reopen Obsidian and enable the restored plugin. For 0.2.0 this is **VaultMind** 
    Существующий `data.json` переместится вместе с папкой; его содержимое менять
    не нужно. Если папка назначения уже есть, сначала прочитай следующий раздел.
 3. Скачай `main.js`, `manifest.json` и `styles.css` из раздела **Assets**
-   [релиза 0.5.0](https://github.com/wersennyy/vaultmind/releases/tag/0.5.0).
+   [релиза 0.6.0](https://github.com/wersennyy/vaultmind/releases/tag/0.6.0).
    Замени эти три файла в переименованной папке, сохранив `data.json`.
    Файлы должны лежать прямо в `vaultmind-local-search/`, без лишней вложенной
    папки. ID внутри `manifest.json` менять не нужно.
@@ -218,7 +218,7 @@ Reopen Obsidian and enable the restored plugin. For 0.2.0 this is **VaultMind** 
 
 ### Проверка результата
 
-1. В сторонних плагинах должна быть включена **VaultMind Local Search — 0.5.0**.
+1. В сторонних плагинах должна быть включена **VaultMind Local Search — 0.6.0**.
 2. Нажми **Cmd+P** на Mac или **Ctrl+P** на Windows/Linux, введи `VaultMind` и
    открой **Поиск по заметкам / Search notes**.
 3. В настройках плагина проверь состояние индекса и сохранённые настройки.
@@ -235,7 +235,7 @@ Reopen Obsidian and enable the restored plugin. For 0.2.0 this is **VaultMind** 
 
 | Что произошло | Что проверить |
 | --- | --- |
-| По-прежнему показана 0.2.0 | Проверь активное хранилище и папку. Все три файла релиза 0.5.0 должны находиться в `vaultmind-local-search/`. Полностью закрой и снова открой Obsidian. |
+| По-прежнему показана 0.2.0 | Проверь активное хранилище и папку. Все три файла релиза 0.6.0 должны находиться в `vaultmind-local-search/`. Полностью закрой и снова открой Obsidian. |
 | Команд VaultMind нет | Включи **VaultMind Local Search**, затем снова открой палитру и введи `VaultMind`. Язык команд зависит от настройки языка плагина. |
 | Индекс не появился | Проверь, что исходный `data.json` находится в новой папке; сохрани резервную копию. Если индекс повреждён или несовместим, проверь исключения и создай новый. |
 

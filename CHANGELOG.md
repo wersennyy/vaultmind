@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.6.0 (in preparation)
+## 0.6.0 (plugin)
+
+- Stop startup on storage read errors and pause indexing if saved privacy settings are incomplete.
+- Reject invalid exclusion lists and discard a file moved while indexing.
 - Match a single word exactly across indexed titles, headings and passages, ignoring case.
 - Show an empty result for absent words and discard stale cards when the query changes.
 - Filter weak semantic results on phrases and keep passages containing every query word.
