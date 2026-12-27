@@ -1,5 +1,15 @@
 # VaultMind review / Проверка VaultMind
 
+## Follow-up — 2026-12-27
+
+The public Community listing now displays **0.4.1**, **Review Passed** and
+**Health Excellent**. Plugin CI succeeded on Windows, Ubuntu and macOS. One
+Python macOS CI job was cancelled by GitHub runner infrastructure; 21 Python
+core tests passed again locally on Mac. See the [dated follow-up](FOLLOWUP-2026-12-27.md)
+for evidence, limits and the user's not-yet-tested acceptance status.
+The [folder/tag filter plan](PLAN-SEARCH-FILTERS.md) is design work only.
+Earlier Pending and queued observations below are retained as history.
+
 ## 0.4.0 / 0.4.1 publication — 2026-12-26
 
 See [the feature and security review](REVIEW-0.4.0.md) for metadata-only indexing

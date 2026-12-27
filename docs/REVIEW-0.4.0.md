@@ -1,5 +1,14 @@
 # 0.4.0 feature and security review
 
+## Latest follow-up — 2026-12-27
+
+The public listing now displays **Current version 0.4.1**, **Review Passed** and
+**Health Excellent**. All three plugin platform CI jobs succeeded. The Python
+macOS job was cancelled because GitHub could not allocate a hosted runner;
+21 core Python tests passed again locally on Mac. The user's Obsidian UI feedback
+is still pending. See [the full follow-up](FOLLOWUP-2026-12-27.md).
+The publication-time Pending/queued records below are historical.
+
 Released 2026-12-26: [VaultMind Local Search 0.4.0](https://github.com/wersennyy/vaultmind/releases/tag/0.4.0).
 Published 0.3.1 assets remain attached to their original tag. Minimum Obsidian
 version: 1.8.0. Python CLI remains 0.2.3. No dependencies or model/runtime pins changed.
