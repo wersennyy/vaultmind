@@ -31,6 +31,7 @@ export function isStoredIndex(value: unknown): value is StoredIndex {
     if (!chunk || typeof chunk.id !== "string" || ids.has(chunk.id)
       || !isNotePath(chunk.path) || typeof chunk.title !== "string"
       || typeof chunk.section !== "string" || typeof chunk.text !== "string"
+      || (chunk.hasHeading !== undefined && typeof chunk.hasHeading !== "boolean")
       || (chunk.line !== undefined && (!Number.isSafeInteger(chunk.line) || chunk.line < 0))
       || !Array.isArray(chunk.embedding) || !chunk.embedding.length
       || !chunk.embedding.every(Number.isFinite)) return false;

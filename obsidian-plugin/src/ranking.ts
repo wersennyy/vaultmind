@@ -1,5 +1,10 @@
 import type { NoteChunk } from "./chunker.ts";
-import { indexedTerms, queryTerms } from "./matching.ts";
+import { indexedTerms, passageText, queryTerms } from "./matching.ts";
+
+// The pinned MiniLM model returns unit vectors. Reject weak semantic neighbors
+// before applying keyword boosts. Exercise this cutoff with scripts/smoke-model.mjs.
+const MIN_SEMANTIC_SIMILARITY = 0.52;
+const MIN_PARTIAL_SIMILARITY = 0.42;
 
 export interface SearchResult extends NoteChunk {
   score: number;
@@ -18,6 +23,7 @@ export function rankChunks(
   }
 
   const terms = [...queryTerms(query)];
+  if (!terms.length && (query.length || queryVector === null)) return [];
   const exact = terms.length === 1;
   if (queryVector && (!queryVector.length || !queryVector.every(Number.isFinite))) {
     throw new Error("Поисковый вектор должен содержать конечные числа.");
@@ -30,9 +36,10 @@ export function rankChunks(
     if (!vector?.length || (queryVector && vector.length !== queryVector.length) || !vector.every(Number.isFinite)) continue;
 
     const title = indexedTerms(chunk.title);
-    const section = indexedTerms(chunk.section);
+    const authored = chunk.hasHeading ?? (chunk.section !== "Основное" && chunk.section !== "Введение");
+    const section = indexedTerms(authored ? chunk.section : "");
     // The first line is generated for the model. Match the indexed fields directly.
-    const body = indexedTerms(chunk.text.replace(/^\[[^\r\n]*\]\r?\n/, ""));
+    const body = indexedTerms(passageText(chunk.text));
     const matchedTerms = terms.filter((term) => title.has(term) || section.has(term) || body.has(term));
     if (exact && !matchedTerms.length) continue;
 
@@ -42,6 +49,11 @@ export function rankChunks(
       results.push({ ...chunk, matchedTerms, score: lexical, exactWord: true });
     } else if (queryVector) {
       const similarity = vector.reduce((sum, value, index) => sum + value * queryVector[index], 0);
+      const allWords = terms.length > 0 && matchedTerms.length === terms.length;
+      const supported = matchedTerms.some((term) => term.length >= 4);
+      const minimum = supported ? MIN_PARTIAL_SIMILARITY : MIN_SEMANTIC_SIMILARITY;
+      if (!Number.isFinite(similarity)) continue;
+      if (terms.length && !allWords && similarity < minimum) continue;
       results.push({ ...chunk, matchedTerms, score: similarity + 0.25 * lexical });
     }
   }

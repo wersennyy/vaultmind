@@ -106,6 +106,46 @@ test("incremental updates read and embed only changed notes, reuse exact passage
   assert.equal(state.texts.length, 0, "deletions must not load or run the model");
 });
 
+test("literal results track saves, renames, exclusions and deletion across incremental rebuilds", async () => {
+  const { api, state } = await loadIndexer();
+  const notes = new Map([
+    ["A.md", "Счёт на АСУС"],
+    ["B.md", "Записаться к врачу"],
+    ["Private/S.md", "Асус"],
+  ]);
+  const app = { vault: {
+    configDir: ".obsidian",
+    getMarkdownFiles: () => [...notes.keys()].map((path) => ({ path })),
+    cachedRead: async (file: { path: string }) => notes.get(file.path),
+  } };
+  const options = { excludedFolders: ["Private"] };
+  let saved = await api.buildIndex(app, undefined, options);
+  async function check(query: string, paths: string[]) {
+    const calls = state.texts.length;
+    const results = await api.searchIndex(JSON.parse(JSON.stringify(saved)), query);
+    assert.deepEqual(Array.from(results, (hit: { path: string }) => hit.path), paths, query);
+    assert.equal(state.texts.length, calls);
+  }
+  async function refresh(...paths: string[]) {
+    saved = await api.buildIndex(app, undefined, { ...options, previous: saved, changedPaths: new Set(paths) });
+  }
+  await check("асус", ["A.md"]);
+  notes.set("A.md", "Счёт на Lenovo");
+  await refresh("A.md");
+  await check("асус", []);
+  await check("lenovo", ["A.md"]);
+  notes.set("Асус.md", notes.get("A.md")!);
+  notes.delete("A.md");
+  await refresh("A.md", "Асус.md");
+  await check("асус", ["Асус.md"]);
+  notes.delete("Асус.md");
+  await refresh("Асус.md");
+  await check("асус", []);
+  await check("lenovo", []);
+  await check("врачу", ["B.md"]);
+  assert.ok(!state.texts.flat().some((text) => text.includes("Private/S")));
+});
+
 test("exclusions are applied before reading and exclude nested folders, not prefix siblings", async () => {
   const { api } = await loadIndexer();
   const reads: string[] = [];

@@ -113,10 +113,17 @@ memory while the plugin is enabled; it is not continuously running.
 - **Clear index:** removes saved excerpts and vectors, keeping preferences,
   notes, and model caches. Backups and synced copies must be managed separately.
 
-A single word matches a whole word in the indexed title, heading or passage,
-ignoring case. For example, `асус` matches `АСУС` and skips `Пегасус`. Use the
-original spelling for brands (`ASUS` for Latin text). For phrases and questions,
-VaultMind also ranks by meaning. Results show up to five distinct notes.
+One word matches a whole word in the indexed title, heading or displayed passage,
+ignoring case. For example, `асус` matches `АСУС` and skips `Пегасус`. For Latin
+spelling use `ASUS`. Names such as `C++`, `Wi-Fi` and `v1.2.3` count as single terms.
+VaultMind uses the visible link label for keyword matching. To distinguish real
+headings called «Основное» or «Введение» from older generated labels, run **Update
+index** once after upgrading if you use those headings.
+
+For phrases, VaultMind keeps passages that contain all query words or have
+sufficient semantic similarity. It can return an empty list. A paraphrase with
+little word overlap may be missed. Try a word from the note or add context.
+Results show up to five distinct notes.
 Use Up/Down to select results
 and Enter to open the corresponding heading in the current note.
 
@@ -328,8 +335,16 @@ Face. Самый большой файл весит около 118 МБ; фай�
 
 Одно слово ищется целиком в названии заметки, заголовке и тексте фрагмента
 без учёта регистра. Запрос `асус` найдёт «АСУС» и пропустит «Пегасус». Для
-латинского написания введи `ASUS`. Для фраз и вопросов VaultMind учитывает
-также близость по смыслу. Выдача содержит до пяти разных заметок.
+латинского написания введи `ASUS`. Названия `C++`, `Wi-Fi` и `v1.2.3` считаются
+отдельными словами. В ссылках поиск по словам учитывает видимую подпись.
+Если в заметках есть заголовки «Основное» или «Введение», один раз запусти
+**Обновить индекс** после перехода со старой версии, чтобы отличить их
+от служебных подписей.
+
+Для фразы VaultMind оставляет фрагменты, где есть все слова запроса или
+достаточная близость по смыслу. Выдача может быть пустой. Если перефразированный
+запрос пропустил нужную заметку, попробуй слово из текста или уточни вопрос.
+Выдача содержит до пяти разных заметок.
 Стрелки выбирают результат, Enter открывает соответствующий заголовок.
 
 Ручная индексация показывает этап чтения, подготовки модели и обработки

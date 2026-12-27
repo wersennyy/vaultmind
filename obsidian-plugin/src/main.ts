@@ -203,7 +203,7 @@ class SearchModal extends Modal {
           const meta = button.createSpan({ cls: "vaultmind-result-meta" });
           meta.createSpan({ cls: "vaultmind-match-kind", text: t(result.exactWord ? "exactWord" : result.matchedTerms?.length ? "keywordMatch" : "semanticMatch") });
           meta.createSpan({ cls: "vaultmind-result-path", text: result.path });
-          if (result.section && result.section !== "Основное") {
+          if (result.section && (result.hasHeading ?? result.section !== "Основное")) {
             renderHighlighted(button.createSpan({ cls: "vaultmind-result-section" }), result.section.slice(0, 512), query);
           }
           renderHighlighted(button.createSpan({ cls: "vaultmind-result-preview" }), resultPreview(result.text, 360, query), query);

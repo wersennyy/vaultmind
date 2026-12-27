@@ -37,6 +37,19 @@ try {
     ["Docker.md", "# Containers\n\nDocker packages applications in containers. Use docker compose to start a group of services."],
     ["Study.md", "# Learning\n\nA study plan for mathematics and school exams."],
     ["Travel.md", "# Holidays\n\nA packing list and a weekend trip itinerary."],
+    ["Дача.md", "Поливать огурцы и помидоры вечером, два раза в неделю."],
+    ["Выпечка.md", "Пирог с яблоками выпекается в духовке при 180 градусах."],
+    ["Квартира.md", "Оплата коммунальных услуг. Передать показания счётчиков воды до 25 числа."],
+    ["Врач.md", "Запись на чистку зубов к стоматологу в пятницу утром."],
+    ["Ноутбук.md", "Мой компьютер Lenovo. Нужно заменить батарею и протереть экран."],
+    ["Бег.md", "Расписание тренировок перед полумарафоном, пробежка в парке."],
+    ["Финансы.md", "Ежемесячный бюджет семьи и накопления на отпуск."],
+    ["Гитара.md", "Уроки музыки и упражнения для пальцев."],
+    ["Код.md", "Python scripts parse JSON files and write reports."],
+    ["Кот.md", "Записаться к ветеринару для прививки кота."],
+    ["Гараж.md", "Поменять зимние шины и масло в машине."],
+    ["Сеть.md", "Для подключения телефона к беспроводной сети нужен пароль Wi-Fi."],
+    ["Дом.md", "Заказать уборку кухни и помыть окна."],
   ]);
   const app = { vault: {
     configDir: ".obsidian",
@@ -45,16 +58,126 @@ try {
   } };
   console.log("Loading the public model. Synthetic notes only; no vault data is read.");
   const index = await buildIndex(app);
-  for (const [query, expected] of [
-    ["docker", "Docker.md"],
-    ["как запускать приложения в контейнерах", "Docker.md"],
-    ["подготовка к экзаменам", "Study.md"],
-  ]) {
-    const results = await searchIndex(index, query, 3);
-    assert.equal(results[0]?.path, expected, query);
-    console.log(`PASS: ${query} -> ${expected}`);
+  // Expected titles are compared with result.title, including Cyrillic paths.
+  // null means that none of the synthetic notes cover the request.
+  const cases = [
+    ["docker", "Docker"],
+    ["асус", null],
+    ["асус асус", null],
+    ["ASUS–ROG 5090", null],
+    ["где лежит договор аренды", null],
+    ["ремонт двигателя самолёта", null],
+    ["пароль Wi-Fi", "Сеть"],
+    ["какие вещи упаковать в путешествие", "Travel"],
+    ["когда у меня запись к стоматологу", "Врач"],
+    ["как использовать docker compose", "Docker"],
+    ["как запускать приложения в контейнерах", "Docker"],
+    ["подготовка к экзаменам", "Study"],
+    ["что взять с собой в поездку", "Travel"],
+    ["когда идти к зубному врачу", "Врач"],
+    ["как испечь шарлотку", "Выпечка"],
+    ["как подключиться к вайфаю", "Сеть"],
+    ["уход за овощами", "Дача"],
+    ["когда платить за воду", "Квартира"],
+    ["как сделать прививку кошке", "Кот"],
+    ["how to fix a laptop", "Ноутбук"],
+    ["замена резины на авто", "Гараж"],
+    ["how to run containers", "Docker"],
+    ["Python JSON", "Код"],
+    ["расписание пробежек", "Бег"],
+    ["как откладывать деньги", "Финансы"],
+    ["батарея ноутбука", "Ноутбук"],
+    ["асус зенбук", null],
+    ["где купить асус", null],
+    ["asus rog", null],
+    ["как настроить асус", null],
+    ["квантовая физика", null],
+    ["марсианские хроники", null],
+    ["номер паспорта", null],
+    ["сколько стоит яхта", null],
+    ["как купить билет на луну", null],
+    ["фывфыв йцукен", null],
+    ["купить вертолёт", null],
+    ["где лежит кенгуру", null],
+    ["nvidia 5090", null],
+    ["чёрная дыра", null],
+    ["пегасус асус", null],
+    ["балет лебединое озеро", null],
+    ["как ремонтировать трактор", null],
+    ["карта метро", null],
+    ["цена биткоина", null],
+    ["чертежи подводной лодки", null],
+    ["вопрос о космосе", null],
+    ["когда цветут сакуры", null],
+    ["где приготовить яблочный пирог", "Выпечка"],
+    ["контейнеры для приложений", "Docker"],
+    ["как готовиться к математике", "Study"],
+    ["куда поехать на выходных", "Travel"],
+    ["кто лечит зубы", "Врач"],
+    ["менять шины", "Гараж"],
+    ["как соединить телефон с сетью", "Сеть"],
+    ["поменять аккумулятор компьютера", "Ноутбук"],
+    ["как ухаживать за помидорами", "Дача"],
+    ["cat vaccination", "Кот"],
+    ["how to budget for a vacation", "Финансы"],
+    ["где научиться играть на гитаре", "Гитара"],
+    ["передача показаний счетчиков", "Квартира"],
+    ["как мыть окна", "Дом"],
+    ["парсинг файлов json", "Код"],
+    ["тренировки к забегу", "Бег"],
+    ["asus", null],
+    ["ASUS-ROG", null],
+    ["основное", null],
+    ["введение", null],
+    ["какая столица японии", null],
+    ["как вырастить ананас", null],
+    ["ремонт холодильника", null],
+    ["запуск ракеты в космос", null],
+    ["результаты чемпионата мира", null],
+    ["настройка роутера tplink", null],
+    ["история древнего рима", null],
+    ["маршрут до аэропорта", null],
+    ["лечить грипп", null],
+    ["рецепт грибного супа", null],
+    ["схема платы asus", null],
+    ["бронирование гостиницы", null],
+    ["как играть в шахматы", null],
+    ["посадка деревьев", null],
+    ["северное сияние", null],
+    ["поменять пароль от банка", null],
+    ["как восстановить пароль от почты", null],
+    ["машинное обучение", null],
+    ["техника плавания", null],
+    ["тренировка памяти", null],
+    ["музыка для сна", null],
+  ];
+  assert.equal(new Set(cases.map(([query]) => query)).size, cases.length);
+  const knownTitles = new Set(index.chunks.map((chunk) => chunk.title));
+  for (const [query, expected] of cases) {
+    if (expected !== null) assert.ok(knownTitles.has(expected), query + " names an unknown fixture: " + expected);
   }
-  console.log("Real WASM inference passed. This is not a live Obsidian or mobile test.");
+  let answerable = 0, correct = 0, absent = 0, empty = 0;
+  const misses = [], falseHits = [];
+  for (const [query, expected] of cases) {
+    const results = await searchIndex(index, query, 5);
+    const top = results[0]?.title;
+    if (expected) {
+      answerable++;
+      if (top === expected) correct++;
+      else misses.push({ query, expected, actual: top ?? null });
+    } else {
+      absent++;
+      if (!results.length) empty++;
+      else falseHits.push({ query, actual: top });
+    }
+  }
+  console.log({ answerable, correct, absent, empty, misses, falseHits });
+  // Keep the original cross-language checks and guard absent brands independently
+  // of aggregate performance. Print the complete denominators before failing.
+  assert.ok(!misses.some(({query}) => ["docker", "как запускать приложения в контейнерах", "подготовка к экзаменам"].includes(query)));
+  assert.ok(!falseHits.some(({query}) => /асус|asus/i.test(query)));
+  assert.ok(correct / answerable >= 0.8, "Top result quality dropped on synthetic notes");
+  assert.ok(empty / absent >= 0.9, "Too many irrelevant results on absent topics");
 } finally {
   await rm(temporary, { recursive: true, force: true });
 }

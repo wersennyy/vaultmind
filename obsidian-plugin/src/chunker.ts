@@ -5,6 +5,8 @@ export interface NoteChunk {
   path: string;
   title: string;
   section: string;
+  /** Distinguish an authored heading from legacy fallback labels. */
+  hasHeading?: boolean;
   text: string;
   embedding?: number[];
   /** Zero-based source heading line; old indexes may not contain this field. */
@@ -13,6 +15,7 @@ export interface NoteChunk {
 
 interface Section {
   path: string[];
+  hasHeading?: boolean;
   content: string;
   line: number;
 }
@@ -79,6 +82,7 @@ function getSections(markdown: string): Section[] {
     const bodyStart = start + heading[0].length;
     const nextStart = headings[index + 1]?.index ?? markdown.length;
     sections.push({
+      hasHeading: true,
       path: headingStack.map((item) => item.title),
       content: markdown.slice(bodyStart, nextStart).trim(),
       line: markdown.slice(0, start).split("\n").length - 1,
@@ -120,6 +124,7 @@ export function chunkMarkdown(
           path,
           title,
           section: sectionTitle,
+          hasHeading: section.hasHeading ?? false,
           line: section.line,
           text: `[${title} > ${sectionTitle}]\n${current}`,
         });
@@ -135,6 +140,7 @@ export function chunkMarkdown(
         path,
         title,
         section: sectionTitle,
+        hasHeading: section.hasHeading ?? false,
         line: section.line,
         text: `[${title} > ${sectionTitle}]\n${current}`,
       });

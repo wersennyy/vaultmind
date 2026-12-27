@@ -1,21 +1,10 @@
 import type { SearchResult } from "./ranking.ts";
-import { highlightParts } from "./matching.ts";
+import { highlightParts, passageText } from "./matching.ts";
 
 /** A short text-only preview. Never render note Markdown as HTML. */
 export function resultPreview(text: string, limit = 360, query = ""): string {
   if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new RangeError("Invalid preview size.");
-  const plain = text
-    .replace(/^\[[^\r\n]*\]\r?\n/, "")
-    .slice(0, 8000)
-    .replace(/^\s*(`{3,}|~{3,})[^\r\n]*/gm, "")
-    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,
-      (_match: string, target: string, alias: string | undefined) => alias ?? target)
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/^\s*#{1,6}\s+/gm, "")
-    .replace(/^\s*[-*]\s+\[[ xX]\]\s*/gm, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  const plain = passageText(text);
   let offset = 0;
   for (const part of highlightParts(plain, query)) {
     if (part.matched) break;

@@ -3,6 +3,9 @@
 ## 0.6.0 (in preparation)
 - Match a single word exactly across indexed titles, headings and passages, ignoring case.
 - Show an empty result for absent words and discard stale cards when the query changes.
+- Filter weak semantic results on phrases and keep passages containing every query word.
+- Match technical identifiers, normalize composed Unicode and ignore generated section labels.
+- Exercise 89 synthetic queries against the real WASM model in the opt-in search check.
 - Skip model inference for single words and keep semantic search for phrases and questions.
 
 Запрос из одного слова ищет его целиком без учёта регистра. Если слова нет
